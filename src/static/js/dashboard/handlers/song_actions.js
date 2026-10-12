@@ -57,14 +57,17 @@ export function updateSyncLed(songId, diff) {
     const btn = led.closest("button");
     if (diff == null) {
         led.style.background = "var(--text-mute)";
-        if (btn) btn.title = "Checking sync...";
+        if (btn) btn.title = "Checking file tags...";
         return;
     }
 
     const keys = Object.keys(diff);
     const inSync = keys.length === 0;
     led.style.background = inSync ? "var(--success)" : "var(--danger)";
-    if (btn) btn.title = inSync ? "In sync" : `Out of sync:\n${keys.join("\n")}`;
+    if (btn)
+        btn.title = inSync
+            ? "File tags match library details"
+            : `File tags differ from library details:\n${keys.join("\n")}`;
 }
 
 import { showConfirm } from "../components/confirm_modal.js";
@@ -178,6 +181,9 @@ export class SongActionsHandler {
         // Two-stage confirmation
         if (!actionTarget.classList.contains("confirming")) {
             const originalText = actionTarget.textContent;
+            // Hold the button's height so a shorter "Confirm Delete?" label
+            // does not shrink it out from under the cursor before click two.
+            actionTarget.style.minHeight = `${actionTarget.offsetHeight}px`;
             actionTarget.classList.add("confirming");
             actionTarget.textContent = "Confirm Delete?";
 
@@ -188,6 +194,7 @@ export class SongActionsHandler {
                     !actionTarget.disabled
                 ) {
                     actionTarget.classList.remove("confirming");
+                    actionTarget.style.minHeight = "";
                     actionTarget.textContent = originalText;
                 }
             }, 3000);
@@ -344,14 +351,14 @@ export class SongActionsHandler {
 
         const path = deleted.estimated_original_path || "";
         const name = path.split(/[\\/]/).pop() || path;
-        showToast(`Original still on disk: ${name}`, "warning", 12000, {
-            label: "Delete Original",
+        showToast(`Downloaded file still on disk: ${name}`, "warning", 12000, {
+            label: "Delete Downloaded File",
             onClick: async () => {
                 try {
                     await cleanupOriginalFile(songId);
-                    showToast("Original deleted", "success");
+                    showToast("Downloaded file deleted", "success");
                 } catch (err) {
-                    showToast(`Cleanup failed: ${err.message}`, "error");
+                    showToast(`Could not delete downloaded file: ${err.message}`, "error");
                 }
             },
         });
@@ -530,7 +537,7 @@ export class SongActionsHandler {
         const id = actionTarget.dataset.id || actionTarget.dataset.songId;
         actionTarget.disabled = true;
         const originalText = actionTarget.textContent;
-        actionTarget.textContent = "Organizing...";
+        actionTarget.textContent = "Moving file...";
 
         try {
             const result = await moveSongToLibrary(id);
@@ -542,7 +549,7 @@ export class SongActionsHandler {
                 actionTarget.disabled = false;
                 actionTarget.textContent = originalText;
                 showToast(
-                    `Organization failed: ${fileMoveWarning.error || "file move failed"}`,
+                    `Could not move file: ${fileMoveWarning.error || "file move failed"}`,
                     "error",
                 );
                 if (this.ctx.refreshActiveSongV2) {
@@ -551,7 +558,7 @@ export class SongActionsHandler {
                 return;
             }
 
-            showToast("Organized successfully!", "success");
+            showToast("File moved to library folder.", "success");
             if (this.ctx.refreshActiveSongV2) {
                 await this.ctx.refreshActiveSongV2(id);
             }
@@ -559,7 +566,7 @@ export class SongActionsHandler {
             actionTarget.disabled = false;
             actionTarget.textContent = originalText;
 
-            const msg = `Organization failed: ${err.message}`;
+            const msg = `Could not move file: ${err.message}`;
             // 409 Conflict - File already exists at target
             if (
                 err.message &&
@@ -585,11 +592,11 @@ export class SongActionsHandler {
         const id = actionTarget.dataset.songId;
         actionTarget.disabled = true;
         const originalText = actionTarget.textContent;
-        actionTarget.textContent = "Syncing...";
+        actionTarget.textContent = "Saving to file...";
         try {
             await syncSongId3(id);
             if (this.ctx.showBanner)
-                this.ctx.showBanner("ID3 tags updated.", "success");
+                this.ctx.showBanner("Details saved to file.", "success");
             const activeSong = this.ctx.getState().activeSong;
             if (activeSong && String(activeSong.id) === String(id)) {
                 const fileData = await getSongDetail(activeSong).catch(() => null);
@@ -600,7 +607,7 @@ export class SongActionsHandler {
             }
         } catch (err) {
             if (this.ctx.showBanner)
-                this.ctx.showBanner(`ID3 sync failed: ${err.message}`, "error");
+                this.ctx.showBanner(`Could not save details to file: ${err.message}`, "error");
         } finally {
             actionTarget.disabled = false;
             actionTarget.textContent = originalText;
@@ -901,7 +908,7 @@ export class SongActionsHandler {
         try {
             const data = await resolveConflict(ghostId, stagedPath, originalPath);
 
-            showToast("Song reactivated successfully!", "success");
+            showToast("Song restored successfully!", "success");
 
             if (data.status === "INGESTED") {
                 const card = actionTarget.closest(".result-card");
@@ -912,10 +919,10 @@ export class SongActionsHandler {
                         <div class="card-icon ingest-icon">&#10003;</div>
                         <div class="card-body">
                             <div class="card-title-row">
-                                <div class="card-title">Reactivated (Success)</div>
-                                <div class="file-status found">Ingested</div>
+                                <div class="card-title">Song Restored</div>
+                                <div class="file-status found">Added to Library</div>
                             </div>
-                            <div class="muted-note">Record restored with new file mapping.</div>
+                            <div class="muted-note">Song entry restored using the new file.</div>
                         </div>
                     `;
                 }
@@ -942,10 +949,10 @@ export class SongActionsHandler {
                         conflictBox.className = "pending-convert-box";
                         conflictBox.innerHTML = `
                             <div class="muted-note" style="font-size: 0.75rem; margin-bottom: 0.75rem; font-style: italic;">
-                                This WAV file needs to be converted to MP3 before ingestion.
+                                This WAV file needs to be converted to MP3 before it can be added to the library.
                             </div>
                             <button style="padding: 0.5rem 1rem; background: #ff9500; color: white; border: none; border-radius: 4px; font-weight: 600; cursor: pointer;" data-action="convert-wav" data-staged-path="${stagedPath}">
-                                Convert & Ingest
+                                Convert and Add
                             </button>
                         `;
                     }
@@ -961,6 +968,9 @@ export class SongActionsHandler {
     async handleCleanupOriginal(actionTarget) {
         if (!actionTarget.classList.contains("confirming")) {
             const originalText = actionTarget.textContent;
+            // Hold the button's height so a shorter "Confirm Delete?" label
+            // does not shrink it out from under the cursor before click two.
+            actionTarget.style.minHeight = `${actionTarget.offsetHeight}px`;
             actionTarget.classList.add("confirming");
             actionTarget.textContent = "Confirm Delete?";
 
@@ -970,6 +980,7 @@ export class SongActionsHandler {
                     !actionTarget.disabled
                 ) {
                     actionTarget.classList.remove("confirming");
+                    actionTarget.style.minHeight = "";
                     actionTarget.textContent = originalText;
                 }
             }, 3000);
@@ -992,7 +1003,7 @@ export class SongActionsHandler {
             }
             if (this.ctx.showBanner) {
                 this.ctx.showBanner(
-                    "Original file deleted successfully",
+                    "Downloaded file deleted",
                     "success",
                 );
             }
@@ -1001,7 +1012,7 @@ export class SongActionsHandler {
             actionTarget.style.opacity = "1";
             actionTarget.style.pointerEvents = "auto";
             if (this.ctx.showBanner) {
-                this.ctx.showBanner(`Cleanup failed: ${err.message}`, "error");
+                this.ctx.showBanner(`Could not delete downloaded file: ${err.message}`, "error");
             }
         }
     }

@@ -1551,8 +1551,8 @@ class TestIngestionReportViewStatusFields:
     def test_ingested(self):
         view = IngestionReportView(status="INGESTED")
         assert (
-            view.status_label == "Ingested"
-        ), f"Expected 'Ingested', got '{view.status_label}'"
+            view.status_label == "Added to Library"
+        ), f"Expected 'Added to Library', got '{view.status_label}'"
         assert (
             view.status_severity == "success"
         ), f"Expected 'success', got '{view.status_severity}'"
@@ -1578,8 +1578,8 @@ class TestIngestionReportViewStatusFields:
     def test_already_exists(self):
         view = IngestionReportView(status="ALREADY_EXISTS", match_type="HASH")
         assert (
-            view.status_label == "Already Exists"
-        ), f"Expected 'Already Exists', got '{view.status_label}'"
+            view.status_label == "Already in Library"
+        ), f"Expected 'Already in Library', got '{view.status_label}'"
         assert (
             view.status_severity == "warning"
         ), f"Expected 'warning', got '{view.status_severity}'"
@@ -1587,8 +1587,8 @@ class TestIngestionReportViewStatusFields:
     def test_conflict(self):
         view = IngestionReportView(status="CONFLICT", match_type="HASH")
         assert (
-            view.status_label == "Conflict"
-        ), f"Expected 'Conflict', got '{view.status_label}'"
+            view.status_label == "Needs Attention"
+        ), f"Expected 'Needs Attention', got '{view.status_label}'"
         assert (
             view.status_severity == "error"
         ), f"Expected 'error', got '{view.status_severity}'"

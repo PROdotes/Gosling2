@@ -117,7 +117,7 @@ export async function handleIngestDrop(items, allowedExtensions, { onCollected, 
 }
 
 export async function renderIngestionPanel(ctx) {
-    ctx.updateResultsSummary(0, "ingestion check");
+    ctx.updateResultsSummary(0, "file check");
 
     // Initialize session state for this panel
     const state = ctx.getState();
@@ -150,15 +150,15 @@ export async function renderIngestionPanel(ctx) {
     container.innerHTML = `
         <div class="ingestion-view">
             <div class="ingestion-header">
-                <div class="section-title">File Verification</div>
-                <p class="muted-note">Paste an absolute file path or drag a file here.</p>
+                <div class="section-title">Check or Add Music</div>
+                <p class="muted-note">Paste the full file path on the server or drag a file here.</p>
             </div>
 
             <div class="ingest-drop-zone" id="${DROP_ZONE_ID}">
                 <div class="drop-zone-content">
                     <div class="drop-zone-icon">+</div>
-                    <div class="drop-zone-label">Drop file here for instant ingestion</div>
-                    <div class="drop-zone-hint muted-note">or paste path below</div>
+                    <div class="drop-zone-label">Drop a music file here to add it</div>
+                    <div class="drop-zone-hint muted-note">or paste its server file path below</div>
                     <div class="drop-zone-loading" style="display: none;">
                          <div class="spinner"></div>
                          <span>Uploading...</span>
@@ -181,10 +181,10 @@ export async function renderIngestionPanel(ctx) {
             </div>
 
             <div class="ingest-actions">
-                <button class="ingest-btn-secondary" id="ingest-scan-folder-btn">Scan Server Folder</button>
-                <button class="ingest-btn-secondary" id="ingest-bulk-parse-btn">Fix Metadata (Bulk)</button>
-                <button class="ingest-btn-secondary" id="ingest-clear-ingested-btn">Clear Ingested</button>
-                <button class="ingest-btn-secondary" id="ingest-clear-btn">Clear Results</button>
+                <button class="ingest-btn-secondary" id="ingest-scan-folder-btn">Add Folder Above</button>
+                <button class="ingest-btn-secondary" id="ingest-bulk-parse-btn">Read Details from Filenames</button>
+                <button class="ingest-btn-secondary" id="ingest-clear-ingested-btn">Clear Completed</button>
+                <button class="ingest-btn-secondary" id="ingest-clear-btn">Clear All</button>
                 <span class="ingest-hint muted-note">Press Enter to check</span>
             </div>
 
@@ -192,7 +192,7 @@ export async function renderIngestionPanel(ctx) {
             </div>
 
             <div id="ingest-orphan-section" class="orphan-section">
-                <button class="orphan-toggle muted-note">▶ Orphaned Staging Files</button>
+                <button class="orphan-toggle muted-note">▶ Leftover Staging Files</button>
                 <div class="orphan-body" style="display:none"></div>
             </div>
         </div>
@@ -258,11 +258,11 @@ function setupOrphanSection(sectionId) {
         const isOpen = body.style.display !== "none";
         if (isOpen) {
             body.style.display = "none";
-            toggle.textContent = "▶ Orphaned Staging Files";
+            toggle.textContent = "▶ Leftover Staging Files";
             return;
         }
         body.style.display = "block";
-        toggle.textContent = "▼ Orphaned Staging Files";
+        toggle.textContent = "▼ Leftover Staging Files";
         await refreshOrphanList(body);
     });
 }
@@ -272,7 +272,7 @@ async function refreshOrphanList(body) {
     try {
         const orphans = await getStagingOrphans();
         if (orphans.length === 0) {
-            body.innerHTML = `<div class="muted-note" style="padding: 0.5rem 0;">No orphaned files found.</div>`;
+            body.innerHTML = `<div class="muted-note" style="padding: 0.5rem 0;">No leftover staging files found.</div>`;
             return;
         }
         body.innerHTML = orphans
@@ -282,7 +282,7 @@ async function refreshOrphanList(body) {
                 <span class="orphan-name mono">${escapeHtml(f.filename)}</span>
                 <span class="muted-note orphan-size">${escapeHtml(f.display_size)}</span>
                 <div class="row-actions">
-                    ${f.is_ghost ? `<button class="ingest-btn-primary orphan-reactivate-btn" data-path="${escapeHtml(f.path)}" data-ghost-id="${f.ghost_id}">Re-activate</button>` : ""}
+                    ${f.is_ghost ? `<button class="ingest-btn-primary orphan-reactivate-btn" data-path="${escapeHtml(f.path)}" data-ghost-id="${f.ghost_id}">Restore Song</button>` : ""}
                     <button class="ingest-btn-danger orphan-delete-btn" data-path="${escapeHtml(f.path)}">Delete</button>
                 </div>
             </div>
@@ -294,14 +294,14 @@ async function refreshOrphanList(body) {
             btn.addEventListener("click", async () => {
                 const { path, ghostId } = btn.dataset;
                 btn.disabled = true;
-                btn.textContent = "Reactivating...";
+                btn.textContent = "Restoring...";
                 try {
                     await resolveConflict(ghostId, path);
                     btn.closest(".orphan-row").remove();
-                    showToast("Song reactivated successfully!", "success");
+                    showToast("Song restored successfully!", "success");
                 } catch (err) {
                     btn.disabled = false;
-                    btn.textContent = "Re-activate";
+                    btn.textContent = "Restore Song";
                     showToast(`Error: ${err.message}`, "error");
                 }
             });
@@ -560,7 +560,7 @@ function setupScanFolderButton(btnId, inputId, resultsId, ctx) {
             );
         } finally {
             btn.disabled = false;
-            btn.textContent = "Scan Server Folder";
+            btn.textContent = "Add Folder Above";
         }
     });
 }
@@ -613,7 +613,7 @@ function createPendingCard(filename, isWav) {
     const card = document.createElement("article");
     card.className = "result-card ingest-card pending-ingest";
     card.dataset.pendingFile = filename;
-    const label = isWav ? "Converting WAV→MP3…" : "Ingesting…";
+    const label = isWav ? "Converting WAV→MP3…" : "Adding…";
     card.innerHTML = `
         <div class="card-icon ingest-icon">&#8635;</div>
         <div class="card-body">
@@ -689,7 +689,7 @@ function _appendBatchToDom(list, batchReport, summary, appendAtEnd = false) {
                 </div>
                 <div class="stat-pill">
                     <div class="stat-value" style="color: var(--accent);">${batchReport.ingested}</div>
-                    <div class="stat-label muted-note">Ingested</div>
+                    <div class="stat-label muted-note">Added to Library</div>
                 </div>
                 <div class="stat-pill">
                     <div class="stat-value" style="color: var(--warning);">${batchReport.duplicates}</div>
@@ -785,10 +785,10 @@ function createResultCard(result, path) {
                             : null;
                         const rejectedLabel = isRejected
                             ? `Rejected Song (${rejectReason})`
-                            : "Existing Ghost Record (Soft-Deleted)";
+                            : "Previously Deleted Song";
                         const rejectedHint = isRejected
-                            ? `This song was previously rejected as ${rejectReason}. Re-ingest only if you are sure.`
-                            : "This file matches a previously deleted record. Re-activate with new metadata.";
+                            ? `This song was previously rejected as ${rejectReason}. Restore it only if you are sure.`
+                            : "This file matches a song that was deleted earlier. Restore it with the details below.";
                         return `
                 <div class="pending-convert-box" data-ghost-box>
                     <div class="muted-note" style="font-size: 10px; margin-bottom: 6px; color: ${isRejected ? "var(--danger)" : "var(--accent-amber)"}; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">${escapeHtml(rejectedLabel)}</div>
@@ -823,10 +823,10 @@ function createResultCard(result, path) {
                     ? `
                 <div class="pending-convert-box">
                     <div class="muted-note" style="font-size: 11px; margin-bottom: 8px; font-style: italic;">
-                        This WAV file needs to be converted to MP3 before ingestion.
+                        This WAV file needs to be converted to MP3 before it can be added to the library.
                     </div>
                     <button type="button" class="ingest-btn-primary" data-action="convert-wav" data-staged-path="${escapeHtml(result.staged_path)}">
-                        Convert & Ingest
+                        Convert and Add
                     </button>
                 </div>
             `
@@ -845,7 +845,7 @@ function createResultCard(result, path) {
                             ? `<button class="ingest-btn-danger dup-delete-original-btn" data-song-id="${song && song.id ? song.id : ""}"${result.original_exists ? ` data-original-path="${escapeHtml(result.original_path || "")}"` : ' disabled title="File not found in downloads folder"'}>Delete Downloaded File</button>`
                             : ""
                     }
-                    <span class="muted-note">• ${status === "INGESTED" ? "UUID Staged" : "Already In Library"}</span>
+                    <span class="muted-note">• ${status === "INGESTED" ? "Staged" : "Already In Library"}</span>
                 </div>
             `
                     : ""
@@ -855,7 +855,7 @@ function createResultCard(result, path) {
                 status === "NEW"
                     ? `
                 <div class="ingest-actions-row">
-                    <span class="muted-note">Verified. Drop physical file to commit.</span>
+                    <span class="muted-note">File checked. Drop the music file here to add it.</span>
                 </div>
             `
                     : ""
@@ -879,7 +879,7 @@ function setupBulkParseButton(btnId, resultsId, ctx) {
     btn.addEventListener("click", () => {
         const state = ctx.getState();
         if (!state.ingestTasks || state.ingestTasks.length === 0) {
-            alert("No files to parse. Ingest some files first.");
+            alert("No files to read yet. Add files first.");
             return;
         }
 
@@ -898,7 +898,7 @@ function setupBulkParseButton(btnId, resultsId, ctx) {
             }));
 
         if (entries.length === 0) {
-            alert("No successfully ingested songs found in the results list.");
+            alert("No songs have been added yet. Add files before fixing their details.");
             return;
         }
 

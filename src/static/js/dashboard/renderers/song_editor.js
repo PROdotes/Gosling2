@@ -131,7 +131,7 @@ function renderAlbumSubCards(albums, songId) {
         <button class="editor-case-btn" data-action="format-case" data-entity-type="album" data-entity-id="${albumId}" data-song-id="${songId}" data-field="title" data-type="title" title="Title case" type="button">T</button>
       </div>
     </div>
-    <button class="album-sub-sync-btn" data-action="sync-album-from-song" data-album-id="${albumId}" data-song-id="${songId}" title="Sync metadata from song" type="button">&#8595;</button>
+    <button class="album-sub-sync-btn" data-action="sync-album-from-song" data-album-id="${albumId}" data-song-id="${songId}" title="Copy this song's details to the album" type="button">&#8595;</button>
     <button class="album-sub-remove" data-action="remove-album" data-song-id="${songId}" data-album-id="${albumId}" title="Unlink album" type="button">&#10005;</button>
   </div>
 
@@ -564,7 +564,7 @@ export function wireDriftIndicators(diff) {
     };
 
     for (const [key, entry] of Object.entries(diff)) {
-        const tooltip = `DB: ${fmt(entry.db)}\nFile: ${fmt(entry.file)}`;
+        const tooltip = `Library: ${fmt(entry.db)}\nFile: ${fmt(entry.file)}`;
         let labelEl = null;
 
         if (SCALAR_DIFF_INPUT_BY_KEY[key]) {
@@ -1006,10 +1006,10 @@ export function renderActionSidebar(
             ${blocked ? 'disabled title="Missing required fields"' : ""}>Mark as Done</button>`;
     } else if (actions.includes("move_to_library") || actions.includes("unreview")) {
         if (actions.includes("move_to_library")) {
-            organizeBtn = `<button class="sidebar-btn organize" data-action="move-to-library" data-id="${song.id}">Organize to Library</button>`;
+            organizeBtn = `<button class="sidebar-btn organize" data-action="move-to-library" data-id="${song.id}" title="Move the file into the library folder">Move to Library</button>`;
         }
         if (actions.includes("unreview")) {
-            unreviewBtn = `<button class="sidebar-btn" data-action="unreview-song" data-id="${song.id}">Unreview</button>`;
+            unreviewBtn = `<button class="sidebar-btn" data-action="unreview-song" data-id="${song.id}" title="Put this song back in the Needs Review list">Back to Review</button>`;
         }
     }
 
@@ -1039,10 +1039,10 @@ export function renderActionSidebar(
     const hasOriginal = song.original_exists && song.estimated_original_path;
     const hasStaleOrigin = !song.original_exists && song.estimated_original_path;
     const deleteOriginalBtn = hasOriginal
-        ? `<button class="sidebar-btn delete-original" data-action="cleanup-original" data-song-id="${song.id}" data-path="${escapeHtml(song.estimated_original_path)}">Delete Original</button>
+        ? `<button class="sidebar-btn delete-original" data-action="cleanup-original" data-song-id="${song.id}" data-path="${escapeHtml(song.estimated_original_path)}" title="Delete the original downloaded file">Delete Original</button>
            <div class="sidebar-path" style="opacity:0.6">${escapeHtml(song.estimated_original_path)}</div>`
         : hasStaleOrigin
-        ? `<button class="sidebar-btn" data-action="cleanup-original" data-song-id="${song.id}" data-path="${escapeHtml(song.estimated_original_path)}">Clear Stale Origin Record</button>
+        ? `<button class="sidebar-btn" data-action="cleanup-original" data-song-id="${song.id}" data-path="${escapeHtml(song.estimated_original_path)}" title="The original file is gone; clear its saved location">Forget Original</button>
            <div class="sidebar-path" style="opacity:0.6">${escapeHtml(song.estimated_original_path)}</div>`
         : "";
 
@@ -1056,19 +1056,19 @@ export function renderActionSidebar(
     sidebar.innerHTML = `
 <div class="sidebar-group-label">File</div>
 ${playBtn}
-<button class="sidebar-btn" data-action="open-filename-parser-single" data-id="${song.id}" data-filename="${escapeHtml((song.source_path || "").split(/[\\/]/).pop())}">Parse Filename</button>
+<button class="sidebar-btn" data-action="open-duplicate-check-modal" data-id="${song.id}" data-title="${escapeHtml(song.media_name || "")}">Check Duplicates</button>
+<button class="sidebar-btn" data-action="open-filename-parser-single" data-id="${song.id}" data-filename="${escapeHtml((song.source_path || "").split(/[\\/]/).pop())}" title="Fill in song details from the file name">Read Filename</button>
 
 <div class="sidebar-divider"></div>
 
 <div class="sidebar-group-label">Research</div>
 ${searchSplitBtn}
 <button class="sidebar-btn sidebar-btn--spotify" data-action="open-spotify-modal" data-id="${song.id}" data-title="${escapeHtml(song.media_name || "")}"><img class="sidebar-btn__icon" src="/static/resources/Spotify_icon.svg" alt="">Spotify</button>
-<button class="sidebar-btn" data-action="open-duplicate-check-modal" data-id="${song.id}" data-title="${escapeHtml(song.media_name || "")}">Check Duplicates</button>
 
 <div class="sidebar-divider"></div>
 
 <div class="sidebar-group-label">Finalize</div>
-<button class="sidebar-btn sidebar-btn--id3" data-action="sync-id3" data-song-id="${song.id}">${syncLedHtml} Write ID3</button>
+<button class="sidebar-btn sidebar-btn--id3" data-action="sync-id3" data-song-id="${song.id}">${syncLedHtml} Save to File</button>
 ${organizeBtn}
 ${unreviewBtn}
 ${targetPath}
@@ -1077,8 +1077,8 @@ ${targetPath}
 
 ${deleteOriginalBtn}
 <div style="margin-top:auto; display:flex; flex-direction:column; gap:6px;">
-<button class="sidebar-btn sidebar-btn--warning" data-action="reject-song" data-id="${song.id}">Reject Song</button>
-<button class="sidebar-btn sidebar-btn--danger" data-action="delete-song" data-id="${song.id}" data-processing-status="${song.processing_status}" data-in-staging="${song.is_in_staging ? "1" : "0"}">Delete Record</button>
+<button class="sidebar-btn sidebar-btn--warning" data-action="reject-song" data-id="${song.id}" title="Remove this song and remember why, so it is flagged if it comes back">Reject Song</button>
+<button class="sidebar-btn sidebar-btn--danger" data-action="delete-song" data-id="${song.id}" data-processing-status="${song.processing_status}" data-in-staging="${song.is_in_staging ? "1" : "0"}" title="Remove this song from the library">Delete Song</button>
 </div>
 `;
 }
@@ -1254,10 +1254,10 @@ function renderDeletedOriginalActions(song) {
     if (!song.estimated_original_path) return "";
     const path = escapeHtml(song.estimated_original_path);
     if (!song.original_exists) {
-        return `<button class="sidebar-btn" data-action="cleanup-original" data-song-id="${song.id}" data-deleted="1" data-path="${path}">Clear Stale Origin Record</button>
+        return `<button class="sidebar-btn" data-action="cleanup-original" data-song-id="${song.id}" data-deleted="1" data-path="${path}" title="The original file is gone; clear its saved location">Forget Original</button>
            <div class="sidebar-path" style="opacity:0.6">${path}</div>`;
     }
-    return `<button class="sidebar-btn delete-original" data-action="cleanup-original" data-song-id="${song.id}" data-deleted="1" data-path="${path}">Delete Original</button>
+    return `<button class="sidebar-btn delete-original" data-action="cleanup-original" data-song-id="${song.id}" data-deleted="1" data-path="${path}" title="Delete the original downloaded file">Delete Original</button>
            <div class="sidebar-path" style="opacity:0.6">${path}</div>`;
 }
 

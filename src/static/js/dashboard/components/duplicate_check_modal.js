@@ -55,8 +55,7 @@ async function runCheck(config) {
 
     if (!result.comparable) {
         statusEl.textContent =
-            "No fingerprint computed for this song yet - it hasn't been " +
-            "backfilled or was ingested before acoustic fingerprinting shipped.";
+            "This song hasn't been analyzed for audio matches yet.";
         return;
     }
 

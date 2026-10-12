@@ -58,11 +58,11 @@ PROCESSING_STATUS_MAP: Dict[int, Tuple[str, str]] = {
 
 INGESTION_STATUS_MAP: Dict[str, Tuple[str, str]] = {
     "NEW": ("New File", "success"),
-    "INGESTED": ("Ingested", "success"),
+    "INGESTED": ("Added to Library", "success"),
     "CONVERTING": ("Converting (WAV\u2192MP3)", "info"),
     "PENDING_CONVERT": ("WAV \u2014 Awaiting Conversion", "info"),
-    "ALREADY_EXISTS": ("Already Exists", "warning"),
-    "CONFLICT": ("Conflict", "error"),
+    "ALREADY_EXISTS": ("Already in Library", "warning"),
+    "CONFLICT": ("Needs Attention", "error"),
     "ERROR": ("Error", "error"),
 }
 

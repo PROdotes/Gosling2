@@ -162,7 +162,7 @@ const modeConfig = {
         renderer: renderTags,
     },
     ingest: {
-        placeholder: "Enter absolute file path...",
+        placeholder: "Enter full file path on the server...",
         noun: "ingestion task",
         fetcher: async () => [],
         renderer: (ctx) => {
@@ -994,7 +994,7 @@ function updateIngestBadges(counts = {}) {
     if (state.successCount > 0) {
         const b = document.createElement("span");
         b.className = "ingest-badge success";
-        b.title = `${state.successCount} songs newly ingested — click to refresh library`;
+        b.title = `${state.successCount} new songs added — click to refresh the library`;
         b.dataset.action = "refresh-results";
         b.textContent = `↺ ${state.successCount}`;
         container.appendChild(b);
@@ -1003,7 +1003,7 @@ function updateIngestBadges(counts = {}) {
     if (state.actionCount > 0) {
         const b = document.createElement("span");
         b.className = "ingest-badge danger";
-        b.title = `${state.actionCount} songs need review (Conflicts/Errors)`;
+        b.title = `${state.actionCount} songs need attention`;
         b.textContent = String(state.actionCount);
         container.appendChild(b);
     }
@@ -1092,7 +1092,7 @@ async function setupHeaderDropZone() {
             onError(err) {
                 updateIngestBadges({ uploadPct: null });
                 console.error("Ingestion failed:", err);
-                showToast("Ingestion failed: " + err.message, "error", 5000);
+                showToast("Could not add music files: " + err.message, "error", 5000);
             },
         });
     });
@@ -1181,7 +1181,7 @@ async function setupSongsWorkspaceDropZone() {
             onError(err) {
                 updateIngestBadges({ uploadPct: null });
                 console.error("Ingestion failed:", err);
-                showToast("Ingestion failed: " + err.message, "error", 5000);
+                showToast("Could not add music files: " + err.message, "error", 5000);
             },
         });
     });
