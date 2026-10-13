@@ -76,12 +76,14 @@ class AudioFingerprintRepository(BaseRepository):
         """
         Every row with a computed fingerprint, as (SourceID, Fingerprint,
         DurationS). Excludes never-attempted (no row) and failed (Fingerprint
-        NULL) sources - neither has a blob to compare against. Read path, used
-        to build the candidate pool for duplicate-detection scans.
+        NULL) sources - neither has a blob to compare against - and deleted
+        sources. Read path, used to build the candidate pool for
+        duplicate-detection scans.
         """
         rows = conn.execute("""
-            SELECT SourceID, Fingerprint, DurationS
-            FROM AudioFingerprints
-            WHERE Fingerprint IS NOT NULL
+            SELECT af.SourceID, af.Fingerprint, af.DurationS
+            FROM AudioFingerprints af
+            JOIN MediaSources m ON m.SourceID = af.SourceID AND m.IsDeleted = 0
+            WHERE af.Fingerprint IS NOT NULL
             """).fetchall()
         return [(row[0], row[1], row[2]) for row in rows]

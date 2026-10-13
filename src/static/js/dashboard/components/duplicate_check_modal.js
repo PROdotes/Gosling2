@@ -27,7 +27,7 @@ function renderMatch(match) {
             ? "dup-check-match-score--same-recording"
             : "dup-check-match-score--related";
     const percent = Math.round(match.score * 100);
-    const title = match.title || `Song ${match.song_id}`;
+    const title = match.title;
 
     return `
         <div class="dup-check-match">

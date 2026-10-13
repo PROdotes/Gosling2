@@ -694,4 +694,4 @@ Returns `(fingerprint_bytes, duration_s, length_cap)` for a source, or `None` if
 
 ### get_all_computed(conn: sqlite3.Connection) -> list[tuple[int, bytes, float]]
 
-Every row with a computed fingerprint, as `(SourceID, Fingerprint, DurationS)`. Excludes never-attempted (no row) and failed (`Fingerprint` NULL) sources. Read path - builds the candidate pool for duplicate-detection scans (Part 2A).
+Every row with a computed fingerprint, as `(SourceID, Fingerprint, DurationS)`. Excludes never-attempted (no row) and failed (`Fingerprint` NULL) sources, and deleted sources (`MediaSources.IsDeleted = 1`). Read path - builds the candidate pool for duplicate-detection scans (Part 2A).

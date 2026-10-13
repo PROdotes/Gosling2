@@ -249,6 +249,9 @@ Superseded in places by "Design decisions (2026-09-10)" below.
 Open decision: when the scan runs and whether its result is persisted. Fingerprint storage
 itself is settled either way (re-decoding per view is worse than storing).
 
+Before building: the candidate pool currently excludes deleted songs - see "Known sharp
+edges" below. A background check must report deleted matches as an explicit state.
+
 - **A. Lazy, unstored.** Scan 1-vs-N when a song is opened, show, discard. No infra, always
   fresh; 1-2s per view, recomputed every visit, unopened songs never checked.
 - **B. Eager, stored.** Background worker fingerprints + scans each ingested song, writes
@@ -401,6 +404,14 @@ unwind.
   re-ingest loses history. "These files are the same recording" is literally what a verdict
   asserts - a second piece of evidence for the missing Recording rung in the file-centric
   core. Not a blocker, but this feature is quietly asking for that entity.
+- **Deleted songs are excluded from the candidate pool - Part 3 must revisit (2026-10-13).**
+  `AudioFingerprintRepository.get_all_computed` filters `MediaSources.IsDeleted = 0`
+  (2026-10-13), because the manual check rendered deleted matches as a bare "Song N"
+  fallback (`search_slim_by_ids` hides deleted rows). That is right for the manual button
+  and wrong for a background/ingest check: "you already deleted this once" is exactly the
+  signal ingest wants. When Part 3 is built, deleted matches come back as an explicit state:
+  pool query opts into deleted rows (flag or returned `IsDeleted`), a deleted-aware slim
+  lookup, a `deleted: true` field per match, and the UI marks them. Never via a fallback.
 - **Nabucco / hash gap - CHECKED 2026-09-10, mostly resolved.** Neither copy is in gosling
   (`MediaSources` has zero rows matching "nabucco"), and only one copy is reachable on `Z:`,
   so the pair is OnAir-only and yesterday's a/b files are no longer on disk. The specific

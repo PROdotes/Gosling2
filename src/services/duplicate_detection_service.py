@@ -71,14 +71,14 @@ class DuplicateDetectionService:
 
             results = []
             for matched_id, matched_score in matches:
-                info = slim_by_id.get(matched_id)
+                info = slim_by_id[matched_id]
                 results.append(
                     {
                         "song_id": matched_id,
                         "score": round(matched_score, 4),
-                        "title": info["MediaName"] if info else None,
-                        "artist": info["DisplayArtist"] if info else None,
-                        "path": info["SourcePath"] if info else None,
+                        "title": info["MediaName"],
+                        "artist": info["DisplayArtist"],
+                        "path": info["SourcePath"],
                     }
                 )
 
