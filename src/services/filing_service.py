@@ -142,9 +142,10 @@ class FilingService:
         (illegal-char replacement + space collapse). Path delimiters are preserved
         because strip_diacritics never touches '/'."""
         safe = strip_diacritics(path_str)
-        safe = re.sub(r'[\\/*?"<>|:]', "_", safe)
+        safe = safe.strip(". ")
+        safe = re.sub(r'[\\/*?"<>|:.]', "_", safe)
         safe = re.sub(r"  +", " ", safe)
-        return safe.strip(". ")
+        return safe
 
     def copy_to_library(self, song: Song, library_root: Path) -> Path:
         """

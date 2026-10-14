@@ -88,6 +88,26 @@ def test_evaluate_routing_ligatures(filing_service):
     assert str(target).isascii()
 
 
+def test_evaluate_routing_dots_become_underscores_and_keep_extension(filing_service):
+    """A dot in the title must not be read as a file extension (Nocturne No. 2
+    once collapsed to 'Nocturne No.mp3' and collided with a sibling song)."""
+    a = _make_routed_song(media_name="Nocturne No. 2", performer="Kurtz")
+    b = _make_routed_song(media_name="Nocturne No. 2 (Interlude)", performer="Kurtz")
+    ta = filing_service.evaluate_routing(a)
+    tb = filing_service.evaluate_routing(b)
+    assert ta.name.endswith("Nocturne No_ 2.mp3")
+    assert tb.name.endswith("Nocturne No_ 2 (Interlude).mp3")
+    assert ta != tb
+
+
+def test_evaluate_routing_trailing_dots_are_trimmed_interior_replaced(filing_service):
+    """Trailing dots/ellipsis are trimmed (Windows forbids them); interior dots become _."""
+    a = _make_routed_song(media_name="Ja volim...", performer="Jakov")
+    b = _make_routed_song(media_name="Washington D.C.", performer="Jakov")
+    assert filing_service.evaluate_routing(a).name.endswith("Jakov - Ja volim.mp3")
+    assert filing_service.evaluate_routing(b).name.endswith("Washington D_C.mp3")
+
+
 def test_evaluate_routing_missing_metadata_fails(filing_service):
     # This scenario technically shouldn't happen for status 0, but verified anyway
     song_no_artist = Song(
