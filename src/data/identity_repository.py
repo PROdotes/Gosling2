@@ -487,8 +487,15 @@ class IdentityRepository(BaseRepository):
                 logger.error(
                     f"[IdentityRepository] Collision: '{display_name}' is primary for {current_owner} which already has other aliases."
                 )
+                own_aliases = [
+                    r[0]
+                    for r in cursor.execute(
+                        "SELECT DisplayName FROM ArtistNames WHERE OwnerIdentityID = ? AND IsDeleted = 0 AND NameID != ? ORDER BY DisplayName",
+                        (current_owner, found_name_id),
+                    ).fetchall()
+                ]
                 raise ValueError(
-                    f"Cannot orphan a parent identity: '{display_name}' is the primary name for identity {current_owner} which already has other aliases linked to it."
+                    f"{display_name} can't become an alias because it has aliases of its own ({', '.join(own_aliases)}). Remove them from {display_name} first, then try again."
                 )
 
             # Scenario D: Re-parenting primary name of a "Dead" identity (Safe Merge)
