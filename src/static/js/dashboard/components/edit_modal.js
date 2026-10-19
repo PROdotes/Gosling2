@@ -394,9 +394,13 @@ function attachChipListHandler(key, field) {
             return options;
         },
         onSelect: async (opt) => {
-            const result = await field.onAdd(opt);
-            if (result) field.items.push(result);
-            refreshChipList(key);
+            try {
+                const result = await field.onAdd(opt);
+                if (result) field.items.push(result);
+                refreshChipList(key);
+            } catch (err) {
+                showError(`Add failed: ${err.message}`);
+            }
         },
         renderItem,
         allowCreate: !!field.createLabel,
