@@ -213,3 +213,47 @@ class TestInsertCredits:
         assert (
             result[0].name_id == result[1].name_id
         ), "Expected same NameID for both credits"
+
+
+class TestNonAsciiCaseFolding:
+    # See TestNonAsciiCaseFolding in test_tag_repository_write.py for the escapes.
+    UPPER = "\u010coli\u0107"
+    LOWER = "\u010doli\u0107"
+
+    def test_get_or_create_credit_name_reuses_row_across_non_ascii_case(
+        self, populated_db
+    ):
+        repo = SongCreditRepository(populated_db)
+
+        with repo._get_connection() as conn:
+            cursor = conn.cursor()
+            first_id = repo.get_or_create_credit_name(self.UPPER, cursor)
+            second_id = repo.get_or_create_credit_name(self.LOWER, cursor)
+            conn.commit()
+
+        assert (
+            first_id == second_id
+        ), f"Expected one ArtistName for both casings, got ids {first_id} and {second_id}"
+
+    def test_unique_constraint_rejects_non_ascii_case_duplicate(self, populated_db):
+        repo = SongCreditRepository(populated_db)
+
+        with repo._get_connection() as conn:
+            cursor = conn.cursor()
+            first_id = repo.get_or_create_credit_name(self.UPPER, cursor)
+            conn.commit()
+            owner = conn.execute(
+                "SELECT OwnerIdentityID FROM ArtistNames WHERE NameID = ?", (first_id,)
+            ).fetchone()[0]
+
+        with repo._get_connection() as conn:
+            try:
+                conn.execute(
+                    "INSERT INTO ArtistNames (OwnerIdentityID, DisplayName, IsPrimaryName) VALUES (?, ?, 0)",
+                    (owner, self.LOWER),
+                )
+                raised = False
+            except sqlite3.IntegrityError:
+                raised = True
+
+        assert raised, "Expected UNIQUE(DisplayName) to reject the case-variant"

@@ -277,3 +277,48 @@ class TestSetPrimaryTag:
         tag_map = {t.name: t for _, t in tags}
         assert tag_map["Alt Rock"].is_primary is True
         assert tag_map["Grunge"].is_primary is False
+
+
+class TestNonAsciiCaseFolding:
+    # "\u010coli\u0107" is C-caron + "oli" + c-acute (capital C-caron); the
+    # lowercase pair differs only by case. SQLite's builtin NOCASE is ASCII-only,
+    # so this exercises the custom UTF8_NOCASE collation.
+    UPPER = "\u010coli\u0107"
+    LOWER = "\u010doli\u0107"
+
+    def test_get_or_create_tag_reuses_row_across_non_ascii_case(self, populated_db):
+        repo = TagRepository(populated_db)
+
+        with repo._get_connection() as conn:
+            cursor = conn.cursor()
+            first_id = repo.get_or_create_tag(self.UPPER, "Genre", cursor)
+            second_id = repo.get_or_create_tag(self.LOWER, "Genre", cursor)
+            conn.commit()
+
+        assert (
+            first_id == second_id
+        ), f"Expected one tag for both casings, got ids {first_id} and {second_id}"
+
+    def test_unique_constraint_rejects_non_ascii_case_duplicate(self, populated_db):
+        repo = TagRepository(populated_db)
+
+        with repo._get_connection() as conn:
+            conn.execute(
+                "INSERT INTO Tags (TagName, TagCategory) VALUES (?, 'Genre')",
+                (self.UPPER,),
+            )
+            conn.commit()
+
+        with repo._get_connection() as conn:
+            try:
+                conn.execute(
+                    "INSERT INTO Tags (TagName, TagCategory) VALUES (?, 'Genre')",
+                    (self.LOWER,),
+                )
+                raised = False
+            except sqlite3.IntegrityError:
+                raised = True
+
+        assert (
+            raised
+        ), "Expected UNIQUE(TagName, TagCategory) to reject the case-variant"
