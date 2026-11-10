@@ -431,8 +431,9 @@ export function tombstoneRow(id) {
 // Sweep tombstoned rows out of the list. Called when the pointer leaves the
 // list (so the resulting shift never happens under the user's cursor). Plays a
 // collapse animation, then does one clean re-render to re-sync row indices and
-// selection. No-op if nothing is tombstoned.
-function flushTombstones(ctx) {
+// selection. No-op if nothing is tombstoned. Also called when the listen modal
+// steps to another song: the pointer is on the overlay then, not on the list.
+export function flushTombstones(ctx) {
     if (!tombstonedIds.size) return;
     const panel = document.getElementById("song-list-panel");
     if (!panel) {

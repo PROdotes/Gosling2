@@ -122,6 +122,7 @@ export class SongActionsHandler {
             "close-splitter-modal",
             "close-filename-parser-modal",
             "close-scrubber-modal",
+            "scrubber-remove",
             "sync-id3",
             "reveal-file",
         ]);
@@ -290,6 +291,57 @@ export class SongActionsHandler {
         notifyMutateWarnings({
             warnings: warnings.filter((w) => w.kind !== "file_delete"),
         });
+    }
+
+    // A choice in the listen modal's Remove menu: a reject reason, or plain
+    // delete when the button carries no reason. Opening the menu and picking
+    // is the confirmation, so there is no second "are you sure" step here.
+    async handleScrubberRemove(actionTarget) {
+        const id = actionTarget.dataset.id;
+        if (!id) return;
+        const reason =
+            REJECT_REASONS.find((r) => r.value === actionTarget.dataset.reason) ??
+            null;
+        // A reason this build does not know must not turn into a plain delete.
+        if (actionTarget.dataset.reason && !reason) return;
+
+        const { beginScrubberRemoval } = await import(
+            "../components/scrubber_modal.js"
+        );
+        // Lock the modal before anything is awaited (including the file
+        // question), so it cannot be closed or moved out from under this.
+        const removal = beginScrubberRemoval(id);
+        if (!removal) return;
+
+        let result;
+        try {
+            const deleteFile = reason
+                ? false
+                : await this._askDeleteFile(actionTarget);
+            result = await this._requestRemoval(id, {
+                reason: reason?.value,
+                deleteFile,
+            });
+        } catch (err) {
+            console.error(`[Handler] Removing song ${id} failed:`, err);
+            removal.fail();
+            // The page banner sits behind the modal; a toast does not.
+            showToast(
+                "Could not remove the song. Nothing was changed, try again.",
+                "error",
+                6000,
+            );
+            return;
+        }
+
+        // The song is gone from here on: a hiccup in the follow-up must not
+        // be reported as "nothing was changed".
+        removal.succeed(reason ? `Rejected: ${reason.label}` : "Deleted");
+        try {
+            this._afterRemoval(id, reason?.value, result);
+        } catch (err) {
+            console.error(`[Handler] After removing song ${id}:`, err);
+        }
     }
 
     async handleRejectSong(actionTarget) {

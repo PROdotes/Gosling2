@@ -389,6 +389,112 @@
     transform: scale(0.94);
 }
 
+/* Remove button (title bar) + its menu. The menu is anchored to the modal box
+   and flies out to its right, so it covers nothing inside the modal and
+   opening it never moves anything. */
+#scrubber-modal .scrubber-window {
+    position: relative;
+}
+
+/* Same look as the sidebar's buttons (.sidebar-btn in songs_v2.css). */
+#scrubber-modal .scrubber-remove__btn {
+    flex-shrink: 0;
+    margin-right: 0.75rem;
+    padding: 6px 10px;
+    border-radius: var(--radius, 6px);
+    border: 1px solid var(--border-strong, #3a3a4a);
+    background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.04));
+    color: var(--text-dim, #aaa);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+#scrubber-modal .scrubber-remove__btn:hover:not(:disabled) {
+    color: var(--danger, #ef4444);
+    border-color: var(--danger, #ef4444);
+}
+
+#scrubber-modal .scrubber-remove__btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+#scrubber-modal .scrubber-remove__btn[hidden],
+#scrubber-modal .scrubber-remove__menu[hidden] {
+    display: none;
+}
+
+#scrubber-modal .scrubber-remove__menu {
+    position: absolute;
+    top: 0;
+    left: calc(100% + 8px);
+    display: flex;
+    flex-direction: column;
+    padding: 4px;
+    gap: 2px;
+    background: var(--bg-window);
+    border: 1px solid var(--border-subtle, #3a3a4a);
+    border-radius: 6px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    z-index: 200;
+}
+
+#scrubber-modal .scrubber-remove__option {
+    padding: 7px 12px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--warning, #eab308);
+    font-size: 13px;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+#scrubber-modal .scrubber-remove__option--delete {
+    color: var(--danger, #ef4444);
+    border-top: 1px solid var(--border-subtle, #3a3a4a);
+    border-radius: 0 0 4px 4px;
+}
+
+#scrubber-modal .scrubber-remove__option:hover {
+    background: var(--bg-element, #1e1e2e);
+}
+
+/* The song this modal is on has been removed: what is left is a tombstone. */
+#scrubber-modal .scrubber-window--dead .scrubber-waveform {
+    opacity: 0.3;
+    pointer-events: none;
+}
+
+#scrubber-modal .scrubber-window--dead .scrubber-heading,
+#scrubber-modal .scrubber-window--dead .scrubber-time-group {
+    opacity: 0.5;
+}
+
+#scrubber-modal .scrubber-play:disabled {
+    filter: grayscale(1);
+    opacity: 0.4;
+    cursor: default;
+}
+
+#scrubber-modal .scrubber-window--dead .scrubber-tags-label {
+    visibility: hidden;
+}
+
+#scrubber-modal .scrubber-dead-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--danger, #ef4444);
+}
+
 #scrubber-modal .scrubber-volume-group {
     margin-left: auto;
     display: inline-flex;

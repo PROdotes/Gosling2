@@ -20,7 +20,10 @@ Syncs BPM, Year, Credits, and Publishers from a song to its parent album.
 Checks ID3 sync status and updates the UI indicator.
 
 ### handleDeleteSong(actionTarget)
-Handles song deletion.
+Handles song deletion (sidebar: two-click confirm). Like every reject/delete control it ends in `_removeSong(id, { reason, deleteFile })`, the one removal path, made of `_requestRemoval` (the mutate call; a throw means nothing was removed) and `_afterRemoval` (everything after a removal that already happened): toast any `file_delete` warning ("file is still on disk"), offer the downloaded original after a reject, clear the editor, tombstone the row. `_askDeleteFile(actionTarget)` decides the "Also delete the file from disk?" prompt from the button's `data-processing-status` / `data-in-staging`.
+
+### handleScrubberRemove(actionTarget)
+A pick in the listen modal's Remove menu: a reject reason (`data-reason`) or plain delete (no reason). No second confirm. Calls `beginScrubberRemoval` first (locking the modal before the file question is asked), then `_requestRemoval`; only a failed request shows the "nothing was changed" toast (the banner is behind the modal) and restores playback. On success it freezes the modal, then runs `_afterRemoval`.
 
 ### handleRejectSong(actionTarget, event)
 Handles song rejection.

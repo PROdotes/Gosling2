@@ -37,7 +37,11 @@ Initializes playback and waveform for a song.
 
 ### closeScrubberModal()
 *Location: `src/static/js/dashboard/components/scrubber_modal.js`*
-Stops playback and hides modal.
+Stops playback and hides modal. Refused while a removal request is in flight.
+
+### beginScrubberRemoval(songId)
+*Location: `src/static/js/dashboard/components/scrubber_modal.js`*
+Called by `handleScrubberRemove` just before the removal request. Releases the audio stream (the server cannot delete a file it is still sending), locks navigation/close, and returns `{ fail(), succeed(label) }`, or `null` when the modal is not on that song or a removal is already under way. `fail()` restores playback where it was; `succeed(label)` freezes the modal as a tombstone (audio stays released, play/waveform disabled, tag editor replaced by `label`, Remove button hidden) until the user navigates or closes. The Remove button itself is a menu built from `REJECT_REASONS` plus "Just Delete"; its options are `data-action="scrubber-remove"` buttons, enabled once the song detail arrives.
 
 ### openSpotifyModal(songId, title)
 *Location: `src/static/js/dashboard/components/spotify_modal.js`*

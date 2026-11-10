@@ -171,6 +171,9 @@
                     <span id="scrubber-modal-artist" class="scrubber-heading__artist" hidden></span>
                     <span id="scrubber-modal-title" class="scrubber-heading__title">Player</span>
                 </div>
+                <!-- one button; the reasons + plain delete fly out to the right of the modal -->
+                <button id="scrubber-remove-btn" type="button" class="scrubber-remove__btn" title="Remove this song from the library" disabled>Remove Song</button>
+                <div id="scrubber-remove-menu" class="scrubber-remove__menu" hidden></div>
                 <button type="button" class="link-modal-close" data-action="close-scrubber-modal">✕</button>
             </div>
             <div class="link-modal-body scrubber-body">
@@ -188,7 +191,7 @@
                     </span>
                 </div>
                 <!-- inline tag editor (chips + collapsed add-input) -->
-                <div class="scrubber-tags-section">
+                <div id="scrubber-tags-section" class="scrubber-tags-section">
                     <span class="scrubber-tags-label">Tags</span>
                     <div id="scrubber-tags"></div>
                 </div>

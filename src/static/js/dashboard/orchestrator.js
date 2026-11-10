@@ -45,6 +45,7 @@ import { createChipInput } from "./components/chip_input.js";
 import { openEditModal, closeEditModal } from "./components/edit_modal.js";
 import { openLinkModal } from "./components/link_modal.js";
 import { openScrubberModal } from "./components/scrubber_modal.js";
+import { flushTombstones } from "./renderers/songs.js";
 import { parseTagInput } from "./utils/tag_input.js";
 import { renderRoutingPatternHtml } from "./utils/routing_pattern.js";
 
@@ -107,6 +108,9 @@ export async function orchestrateScrubber(ctx, songId, title) {
 
             if (s.currentMode === "songs") {
                 ctx.applySongSelection?.(newIndex, "set");
+                // Stepping off a removed song sweeps it out of the list, so
+                // the modal can never land on it again.
+                flushTombstones(ctx);
             } else {
                 ctx.openEntityAtIndex?.(newIndex);
             }
@@ -218,7 +222,15 @@ async function renderScrubberTagEditor(ctx, container, songId, isCurrent) {
         },
     });
 
-    return { handle, artist: detail?.display_artist ?? null };
+    return {
+        handle,
+        artist: detail?.display_artist ?? null,
+        // What the modal's Remove menu needs to know about the song.
+        removal: {
+            processingStatus: detail?.processing_status,
+            inStaging: !!detail?.is_in_staging,
+        },
+    };
 }
 
 // ─── UTILITIES ───────────────────────────────────────────────────────────────

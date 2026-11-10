@@ -31,6 +31,9 @@ Mirrors the sidebar's active status filters into the songs renderer so patchSong
 ### patchSongRow(ctx, fresh)
 Surgically updates a single song row in the rendered list and the cached song object, without a full re-render. Returns true if the row was found.
 
+### flushTombstones(ctx)
+Sweeps tombstoned rows out of the list (collapse animation, then one re-render that re-finds the selection by id). Never sweeps a selected row. Fired when the pointer leaves the list, and by the listen modal's Up/Down navigation so a removed song disappears as soon as the modal steps off it.
+
 ### tombstoneRow(id)
 Marks a song row as deleted: dims it, overlays a tombstone label, and wires a hover-to-sweep interaction. Used after reject/delete mutations.
 
