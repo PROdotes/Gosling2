@@ -2,6 +2,14 @@ import re
 from pathlib import Path
 from typing import Dict, List
 
+# Hyphen, en dash, em dash: any one in a pattern matches any of them in a filename.
+_DASHES = "-–—"
+_DASH_CLASS = "[" + re.escape(_DASHES) + "]"
+
+
+def _escape_literal(text: str) -> str:
+    return "".join(_DASH_CLASS if c in _DASHES else re.escape(c) for c in text)
+
 
 def parse_with_pattern(filename: str, pattern: str) -> Dict[str, str]:
     """
@@ -27,7 +35,7 @@ def parse_with_pattern(filename: str, pattern: str) -> Dict[str, str]:
 
     # 3. Build regex, disambiguating duplicate token names with a numeric suffix
     parts = re.split(r"\{.*?\}", pattern)
-    escaped_parts = [re.escape(p) for p in parts]
+    escaped_parts = [_escape_literal(p) for p in parts]
     token_counts: Dict[str, int] = {}
     capture_names: List[str] = []  # regex group name for each token position
 

@@ -8,6 +8,16 @@ class TestFilenameParserPattern:
         result = parse_with_pattern(filename, pattern)
         assert result == {"Artist": "Oliver", "Title": "Cezanj"}
 
+    def test_dash_matches_en_and_em_dash(self):
+        pattern = "{Artist} - {Title}"
+        for dash in ("–", "—"):
+            result = parse_with_pattern(f"Oliver {dash} Cezanj.mp3", pattern)
+            assert result == {"Artist": "Oliver", "Title": "Cezanj"}
+
+    def test_em_dash_in_pattern_matches_hyphen(self):
+        result = parse_with_pattern("Oliver - Cezanj.mp3", "{Artist} — {Title}")
+        assert result == {"Artist": "Oliver", "Title": "Cezanj"}
+
     def test_ignore_track_number(self):
         filename = "01 - Oliver - Cezanj.mp3"
         pattern = "{Ignore} - {Artist} - {Title}"
