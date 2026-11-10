@@ -260,6 +260,33 @@ class TestParse:
             "UNKNOWN" in song.raw_tags
         ), f"Expected UNKNOWN in raw_tags, got {list(song.raw_tags.keys())}"
 
+    def test_dynamic_tag_descriptor_case_insensitive(self, parser):
+        """parse() must match a TXXX descriptor to a registered category regardless of
+        the descriptor's case, and tag it with the registered spelling."""
+        raw = {"TXXX:FESTIVAL": ["Dora"]}
+        song = parser.parse(raw, "fake/path.mp3")
+
+        festivals = [t for t in song.tags if t.category == "Festival"]
+        assert len(festivals) == 1, f"Expected 1 Festival tag, got {song.tags}"
+        assert festivals[0].name == "Dora"
+        assert (
+            "TXXX:FESTIVAL" not in song.raw_tags
+        ), f"Expected TXXX:FESTIVAL promoted, got raw_tags {list(song.raw_tags.keys())}"
+
+    def test_dynamic_tag_multiword_category_round_trips(self, parser):
+        """parse() must promote a TXXX frame whose descriptor is a multi-word registered
+        category exactly as the writer emits it (descriptor == category name)."""
+        parser.tag_categories = {"Mood Type"}
+        raw = {"TXXX:Mood Type": ["Chill"]}
+        song = parser.parse(raw, "fake/path.mp3")
+
+        moods = [t for t in song.tags if t.category == "Mood Type"]
+        assert len(moods) == 1, f"Expected 1 'Mood Type' tag, got {song.tags}"
+        assert moods[0].name == "Chill"
+        assert (
+            "TXXX:Mood Type" not in song.raw_tags
+        ), f"Expected TXXX:Mood Type promoted, got raw_tags {list(song.raw_tags.keys())}"
+
     def test_empty_fields_strict(self, parser):
         """parse() with empty metadata must fall back to filename stem and SONG_DEFAULT_YEAR."""
         raw = {}

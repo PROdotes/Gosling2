@@ -143,8 +143,11 @@ class MetadataParser:
             if not category and not field_name:
                 if ":" in tag_id:
                     _, desc = tag_id.split(":", 1)
-                    cat_name = desc.capitalize()
-                    if cat_name in self.tag_categories:
+                    cat_name = next(
+                        (c for c in self.tag_categories if c.lower() == desc.lower()),
+                        None,
+                    )
+                    if cat_name:
                         for i, v in enumerate(values):
                             song_data["tags"].append(
                                 Tag(name=str(v), category=cat_name, is_primary=(i == 0))

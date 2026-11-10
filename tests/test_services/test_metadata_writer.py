@@ -237,6 +237,24 @@ class TestWriteMetadataTags:
             "Ballad" in txxx_frames["Subgenre"]
         ), f"Expected 'Ballad' in TXXX:Subgenre, got {txxx_frames['Subgenre']}"
 
+    def test_version_tag_round_trips_without_drift(self, writer, mp3):
+        """A Version tag written to the file must read back as a Version tag, so the
+        file-vs-library comparison reports no drift."""
+        from src.services.metadata_parser import MetadataParser
+        from src.services.metadata_service import MetadataService
+
+        song = _bare_song(mp3, tags=[Tag(name="Live", category="Version")])
+        writer.write_metadata(song)
+
+        raw = MetadataService().extract_metadata(str(mp3))
+        file_song = MetadataParser().parse(raw, str(mp3))
+
+        assert [(t.category, t.name) for t in file_song.tags] == [
+            ("Version", "Live")
+        ], f"Expected Version/Live to read back as a tag, got {file_song.tags}"
+        diff = MetadataService().compare_songs(song, file_song)
+        assert "tag:Version" not in diff, f"Unexpected Version drift: {diff}"
+
     def test_no_tags_no_tcon(self, writer, mp3):
         song = _bare_song(mp3, tags=[])
         writer.write_metadata(song)
