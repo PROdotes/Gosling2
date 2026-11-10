@@ -431,11 +431,11 @@ Copies physical file to library. Handles same-file bypass logic.
 ### write_id3_if_needed(song: Song, writer) -> list[dict]
 Writes current DB state to the physical ID3 tags if they differ. Returns a list of warning dicts.
 
-### delete_staging_file(song: Song, staging_dir: Path) -> None
-Physically deletes the song's file from the staging area.
+### delete_staging_file(song: Song, staging_dir: Path) -> list[dict]
+Physically deletes the song's file if it lives inside the staging area. Returns warning dicts: a failed unlink (e.g. file locked by playback) becomes `{"song_id", "kind": "file_delete", "error", "path"}` instead of raising, because this runs after the DB commit.
 
-### delete_physical_file(song: Song) -> None
-Physically deletes the song's file from the library.
+### delete_physical_file(song: Song) -> list[dict]
+Physically deletes the song's file wherever it lives. Same `file_delete` warning contract as `delete_staging_file`.
 
 ### copy_if_needed(src: Path, dst: Path) -> None
 Copies file if destination doesn't exist or is different.

@@ -16,6 +16,8 @@ populated_db data map (relevant):
   Albums: song 1 -> album 100, song 2 -> album 200
 """
 
+import sys
+
 import pytest
 from fastapi.testclient import TestClient
 from pathlib import Path
@@ -1048,6 +1050,76 @@ class TestStagingFileCleanup:
         assert not staged_file.exists()
         assert library_file.exists()
         assert library_file.read_bytes() == library_bytes_before
+
+    @pytest.mark.skipif(
+        sys.platform != "win32", reason="Only Windows refuses to delete an open file"
+    )
+    @pytest.mark.parametrize("delete_file", [False, True])
+    def test_locked_file_becomes_warning_and_delete_still_commits(
+        self, populated_db, monkeypatch, tmp_path, delete_file
+    ):
+        """
+        The file is still open (e.g. being streamed to the player) when its song
+        is deleted. The unlink runs after the DB commit, so it must not fail the
+        request: the song stays deleted, the leftover file is reported as a
+        file_delete warning, and the next song's file is still cleaned up.
+        """
+        import sqlite3
+
+        import src.engine.config as config_mod
+        import src.services.mutation_coordinator as coord_mod
+
+        staging = tmp_path / "staging"
+        staging.mkdir(exist_ok=True)
+        monkeypatch.setattr(config_mod, "STAGING_DIR", staging)
+        monkeypatch.setattr(coord_mod, "STAGING_DIR", staging)
+
+        locked_file = staging / "locked.mp3"
+        free_file = staging / "free.mp3"
+        locked_file.write_bytes(b"fake audio")
+        free_file.write_bytes(b"fake audio")
+
+        conn = sqlite3.connect(populated_db)
+        conn.execute(
+            "UPDATE MediaSources SET SourcePath = ? WHERE SourceID = 1",
+            (str(locked_file),),
+        )
+        conn.execute(
+            "UPDATE MediaSources SET SourcePath = ? WHERE SourceID = 2",
+            (str(free_file),),
+        )
+        conn.commit()
+        conn.close()
+
+        coordinator = MutationCoordinator(populated_db)
+        with open(locked_file, "rb"):
+            result = coordinator.apply(
+                MutationRequest.model_validate(
+                    {
+                        "delete": [
+                            {"type": "song", "id": 1, "delete_file": delete_file},
+                            {"type": "song", "id": 2, "delete_file": delete_file},
+                        ]
+                    }
+                )
+            )
+
+        assert len(result["warnings"]) == 1
+        warning = result["warnings"][0]
+        assert warning["song_id"] == 1
+        assert warning["kind"] == "file_delete"
+        assert warning["path"] == str(locked_file)
+        assert warning["error"]
+
+        assert locked_file.exists()
+        assert not free_file.exists()
+
+        conn = sqlite3.connect(populated_db)
+        rows = conn.execute(
+            "SELECT SourceID, IsDeleted FROM MediaSources WHERE SourceID IN (1, 2) ORDER BY SourceID"
+        ).fetchall()
+        conn.close()
+        assert rows == [(1, 1), (2, 1)]
 
 
 # ---------------------------------------------------------------------------

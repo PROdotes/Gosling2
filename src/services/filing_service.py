@@ -198,21 +198,45 @@ class FilingService:
             logger.error(f"[FilingService] ID3 write failed for song {song.id}: {e}")
             return [{"song_id": song.id, "kind": "id3_write", "error": str(e)}]
 
-    def delete_staging_file(self, song: Song, staging_dir: Path) -> None:
-        """Deletes the physical file if it lives inside the staging directory."""
+    def delete_staging_file(self, song: Song, staging_dir: Path) -> list[dict]:
+        """Deletes the physical file if it lives inside the staging directory.
+        Returns a list of warning dicts (empty on success or nothing to delete).
+        """
         source = Path(song.source_path)
         if not source.is_relative_to(staging_dir):
-            return
-        if source.exists():
-            source.unlink()
-            logger.info(f"[FilingService] Deleted staging file: {source}")
+            return []
+        return self._unlink_song_file(song, source)
 
-    def delete_physical_file(self, song: Song) -> None:
-        """Deletes the physical file unconditionally, regardless of location."""
-        source = Path(song.source_path)
-        if source.exists():
+    def delete_physical_file(self, song: Song) -> list[dict]:
+        """Deletes the physical file unconditionally, regardless of location.
+        Returns a list of warning dicts (empty on success or nothing to delete).
+        """
+        return self._unlink_song_file(song, Path(song.source_path))
+
+    def _unlink_song_file(self, song: Song, source: Path) -> list[dict]:
+        # Runs after the DB commit, so a failed unlink (e.g. the file is still
+        # open for playback) must not fail the request: the song is already
+        # gone. Report the leftover file as a warning instead.
+        # No exists() pre-check: on a network drive it can raise by itself,
+        # outside the handling below.
+        try:
             source.unlink()
-            logger.info(f"[FilingService] Deleted physical file: {source}")
+        except FileNotFoundError:
+            return []
+        except OSError as e:
+            logger.error(
+                f"[FilingService] File delete failed for song {song.id}: {source} ({e})"
+            )
+            return [
+                {
+                    "song_id": song.id,
+                    "kind": "file_delete",
+                    "error": str(e),
+                    "path": str(source),
+                }
+            ]
+        logger.info(f"[FilingService] Deleted file for song {song.id}: {source}")
+        return []
 
     def copy_if_needed(
         self, song: Song, library_root: Path

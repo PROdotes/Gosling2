@@ -176,9 +176,11 @@ class MutationCoordinator:
 
             for song in deleted_songs:
                 if song.id in delete_file_ids:
-                    self._filing.delete_physical_file(song)
+                    warnings += self._filing.delete_physical_file(song)
                 else:
-                    self._filing.delete_staging_file(song, Path(STAGING_DIR))
+                    warnings += self._filing.delete_staging_file(
+                        song, Path(STAGING_DIR)
+                    )
                 delete_waveform_cache(song.id)
 
             for old_path, new_path in copied_files:
