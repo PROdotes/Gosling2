@@ -36,13 +36,16 @@ import { closeEditModal } from "../components/edit_modal.js";
 import { closeLinkModal } from "../components/link_modal.js";
 import { showToast } from "../components/toast.js";
 import { isModalOpen } from "../components/utils.js";
-import { PROCESSING_STATUS } from "../constants.js";
+import { PROCESSING_STATUS, REJECT_REASONS } from "../constants.js";
 import {
     INGEST_RESULTS_LIST_ID,
     resolvePendingCard,
 } from "../renderers/ingestion.js";
 import { tombstoneRow } from "../renderers/songs.js";
-import { renderDeletedSongView } from "../renderers/song_editor.js";
+import {
+    notifyMutateWarnings,
+    renderDeletedSongView,
+} from "../renderers/song_editor.js";
 
 /**
  * Renders the sync LED + mismatch chip list from a diff dict.
@@ -205,37 +208,10 @@ export class SongActionsHandler {
         actionTarget.disabled = true;
         actionTarget.textContent = "Deleting...";
 
-        const processingStatus = parseInt(
-            actionTarget.dataset.processingStatus ?? "-1",
-            10,
-        );
-        const inStaging = actionTarget.dataset.inStaging === "1";
-        const deleteFile =
-            processingStatus === 0 && !inStaging
-                ? await showConfirm("Also delete the file from disk?", {
-                      title: "Delete File",
-                      okLabel: "Delete File",
-                  })
-                : false;
+        const deleteFile = await this._askDeleteFile(actionTarget);
 
         try {
-            await deleteSong(id, deleteFile);
-            const inSongsList = this.ctx.getState().currentMode === "songs";
-            if (inSongsList && this.ctx.clearSongEditorV2) {
-                this.ctx.clearSongEditorV2();
-            } else if (this.ctx.hideDetailPanel) {
-                this.ctx.hideDetailPanel();
-            }
-
-            // Red flash + dim + mouse-leave sweep, same path as mark-done.
-            // Falls back to a full refetch when the song isn't in the list view.
-            if (!(inSongsList && tombstoneRow(Number(id)))) {
-                if (typeof performSearch === "function") {
-                    performSearch();
-                } else if (this.ctx.performSearch) {
-                    this.ctx.performSearch();
-                }
-            }
+            await this._removeSong(id, { deleteFile });
         } catch (err) {
             actionTarget.disabled = false;
             actionTarget.classList.remove("confirming");
@@ -244,6 +220,76 @@ export class SongActionsHandler {
                 this.ctx.showBanner(`Deletion failed: ${err.message}`, "error");
             }
         }
+    }
+
+    // Only a finished song filed outside staging has a file the user may want
+    // to keep; ask before deleting it. The button carries the song's state.
+    async _askDeleteFile(actionTarget) {
+        const processingStatus = parseInt(
+            actionTarget.dataset.processingStatus ?? "-1",
+            10,
+        );
+        const inStaging = actionTarget.dataset.inStaging === "1";
+        if (processingStatus !== 0 || inStaging) return false;
+        return showConfirm("Also delete the file from disk?", {
+            title: "Delete File",
+            okLabel: "Delete File",
+        });
+    }
+
+    // The one removal path, shared by every reject/delete control. `reason` is
+    // a reject reason, or null for a plain delete. Throws when the removal
+    // itself failed (nothing changed); callers own that error's presentation.
+    async _removeSong(id, { reason = null, deleteFile = false } = {}) {
+        const result = await this._requestRemoval(id, { reason, deleteFile });
+        this._afterRemoval(id, reason, result);
+    }
+
+    // The request alone: if this throws, nothing was removed.
+    _requestRemoval(id, { reason = null, deleteFile = false } = {}) {
+        return reason ? rejectSong(id, reason) : deleteSong(id, deleteFile);
+    }
+
+    // Everything that follows a removal that has already happened.
+    _afterRemoval(id, reason, result) {
+        this._notifyRemovalWarnings(result);
+        if (reason) this._offerOriginalCleanup(id);
+
+        const inSongsList = this.ctx.getState().currentMode === "songs";
+        if (inSongsList && this.ctx.clearSongEditorV2) {
+            this.ctx.clearSongEditorV2();
+        } else if (this.ctx.hideDetailPanel) {
+            this.ctx.hideDetailPanel();
+        }
+
+        // Red flash + dim + mouse-leave sweep, same path as mark-done.
+        // Falls back to a full refetch when the song isn't in the list view.
+        if (!(inSongsList && tombstoneRow(Number(id)))) {
+            if (typeof performSearch === "function") {
+                performSearch();
+            } else if (this.ctx.performSearch) {
+                this.ctx.performSearch();
+            }
+        }
+    }
+
+    // The song is gone either way; a file_delete warning means its file could
+    // not be removed (typically still open for playback) and is left on disk.
+    _notifyRemovalWarnings(result) {
+        const warnings = result?.warnings || [];
+        for (const w of warnings.filter((w) => w.kind === "file_delete")) {
+            const name = (w.path || "").split(/[\\/]/).pop();
+            showToast(
+                name
+                    ? `Song removed, but its file is still on disk: ${name}`
+                    : "Song removed, but its file is still on disk.",
+                "warning",
+                8000,
+            );
+        }
+        notifyMutateWarnings({
+            warnings: warnings.filter((w) => w.kind !== "file_delete"),
+        });
     }
 
     async handleRejectSong(actionTarget) {
@@ -257,10 +303,12 @@ export class SongActionsHandler {
         const strip = document.createElement("div");
         strip.className = "reject-reason-strip";
         strip.dataset.rejectStrip = "true";
+        const reasonButtons = REJECT_REASONS.map(
+            (r) =>
+                `<button class="sidebar-btn sidebar-btn--warning reject-reason-btn" data-action="reject-reason" data-id="${id}" data-reason="${r.value}">${r.label}</button>`,
+        ).join("");
         strip.innerHTML = `
-            <button class="sidebar-btn sidebar-btn--warning reject-reason-btn" data-action="reject-reason" data-id="${id}" data-reason="BAD SONG">Bad Song</button>
-            <button class="sidebar-btn sidebar-btn--warning reject-reason-btn" data-action="reject-reason" data-id="${id}" data-reason="DUPLICATE">Duplicate</button>
-            <button class="sidebar-btn sidebar-btn--warning reject-reason-btn" data-action="reject-reason" data-id="${id}" data-reason="AI GENERATED">AI Generated</button>
+            ${reasonButtons}
             <button class="sidebar-btn reject-cancel-btn" data-action="reject-cancel" data-id="${id}" title="Cancel">&times;</button>
         `;
 
@@ -308,24 +356,7 @@ export class SongActionsHandler {
         actionTarget.textContent = "Rejecting...";
 
         try {
-            await rejectSong(id, reason);
-            this._offerOriginalCleanup(id);
-            const inSongsList = this.ctx.getState().currentMode === "songs";
-            if (inSongsList && this.ctx.clearSongEditorV2) {
-                this.ctx.clearSongEditorV2();
-            } else if (this.ctx.hideDetailPanel) {
-                this.ctx.hideDetailPanel();
-            }
-
-            // Red flash + dim + mouse-leave sweep, same path as mark-done.
-            // Falls back to a full refetch when the song isn't in the list view.
-            if (!(inSongsList && tombstoneRow(Number(id)))) {
-                if (typeof performSearch === "function") {
-                    performSearch();
-                } else if (this.ctx.performSearch) {
-                    this.ctx.performSearch();
-                }
-            }
+            await this._removeSong(id, { reason });
         } catch (err) {
             if (strip) this._collapseRejectStrip(strip, id);
             if (this.ctx.showBanner) {

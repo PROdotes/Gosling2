@@ -32,7 +32,7 @@ import {
 } from "../api.js";
 import { createChipInput } from "../components/chip_input.js";
 import { showToast } from "../components/toast.js";
-import { PROCESSING_STATUS } from "../constants.js";
+import { PROCESSING_STATUS, REJECT_REASONS } from "../constants.js";
 import { parseTagInput } from "../utils/tag_input.js";
 import { escapeHtml } from "../components/utils.js";
 
@@ -1218,7 +1218,7 @@ export function renderDeletedSongView(song) {
     const scroll = panel.querySelector(".editor-scroll");
     if (scroll) {
         clearMultiPreview(scroll);
-        const reasonToggle = ["BAD SONG", "DUPLICATE", "AI GENERATED"]
+        const reasonToggle = REJECT_REASONS.map((r) => r.value)
             .map((reason) => {
                 const active = song.reject_reason === reason;
                 return `<button class="${active ? "active" : ""}" data-action="change-reject-reason" data-id="${song.id}" data-reason="${escapeHtml(reason)}"${active ? " disabled" : ""}>${escapeHtml(reason)}</button>`;

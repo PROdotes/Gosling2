@@ -18,6 +18,9 @@
 ### PROCESSING_STATUS
 Enum for song review state.
 
+### REJECT_REASONS
+The reject reasons as `[{ value, label }]`: `value` is stored (`REJECTED: {value}` in notes), `label` is button text. Single source for the sidebar reject strip, the listen modal's Remove menu, and the deleted-song reason toggle.
+
 ---
 
 ## Logic Utils
