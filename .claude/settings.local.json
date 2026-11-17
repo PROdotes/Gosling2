@@ -74,5 +74,8 @@
         ]
       }
     ]
+  },
+  "skillOverrides": {
+    "improve-codebase-architecture": "off"
   }
 }
