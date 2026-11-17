@@ -15,7 +15,7 @@ a whole batch (one user action) and a single field of a single row. Plus provena
   to Decided.
 - A decision is only listed here if it can be stated sharply. Everything vaguer lives in Fog.
 - When fog clears into a sharp question, add it as a new decision.
-- A decision needing real research graduates to its own `docs/todo/` doc; link it from here.
+- A decision needing real research graduates to its own `docs/important/` doc; link it from here.
 - Do not write implementation from this map. It ends when the route is clear; the build is a
   separate pass (zero-slop or plain units).
 
@@ -447,7 +447,7 @@ is the chain computed per-request or materialised?
 
 ### D9 - Linking to a soft-deleted owner: silently resurrect, or ask?
 **Status**: OPEN. Raised 2026-07-31 from the undo side; shared root with
-`docs/todo/album_merge_gap.md`, decide ONCE for both.
+`docs/important/album_merge_gap.md`, decide ONCE for both.
 Today the app silently resurrects. Adding a credit whose `ArtistNames` row is soft-deleted
 (`src/data/song_credit_repository.py:150-165`) wakes the name, its identity, AND that identity's
 primary name - three undeletes, no prompt. `AlbumRepository.create_album` does the same for albums;

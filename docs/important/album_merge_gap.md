@@ -24,9 +24,9 @@ single" action).
 - 2026-07-31: the auto-resurrect half is NOT album-specific. `song_credit_repository.py:150-165`
   does the same for artist names (wakes the name, its identity, and that identity's primary name,
   silently), and ChangeLog undo hits it from the other direction when restoring a link whose owner
-  is soft-deleted. Tracked as D9 in `docs/todo/changelog_undo_map.md` — decide once, apply to both.
+  is soft-deleted. Tracked as D9 in `docs/important/changelog_undo_map.md` — decide once, apply to both.
 
 ## Audit blind spot (made this hard to trace)
 
 The `SongAlbums` link table is not in ChangeLog, and everything app-originated is labelled
-`batch_label='ui'`. See docs/todo/logging_improvements.md.
+`batch_label='ui'`. See docs/idea/logging_improvements.md.

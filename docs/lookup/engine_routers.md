@@ -352,7 +352,7 @@ Bare view of a soft-deleted song (rejected or plain-deleted) — no credits/albu
 
 ### async def multi_view(body: MultiViewRequest) -> SongView
 **HTTP**: `POST /api/v1/songs/multi-view`
-- Returns a virtual `SongView` collapsing the selection (see `docs/specs/multiedit.md`).
+- Returns a virtual `SongView` collapsing the selection (see `docs/done/multiedit.md`).
 - Mixed scalars are null and listed in `SongView.mixed_fields`; M2M entries carry `universal`.
 - 404 if any song ID does not exist.
 
@@ -551,7 +551,7 @@ Bare view of a soft-deleted song (rejected or plain-deleted) — no credits/albu
 
 ## Duplicate Detection Router
 *Location: `src/engine/routers/duplicate_detection.py`*
-**Responsibility**: Read-only acoustic duplicate scan - Part 2A test harness (see `docs/todo/duplicate_detection.md`). Temporary: expected to be removed or absorbed into Part 3.
+**Responsibility**: Read-only acoustic duplicate scan - Part 2A test harness (see `docs/important/duplicate_detection.md`). Temporary: expected to be removed or absorbed into Part 3.
 
 ### find_duplicates(song_id: int, threshold: float = DUPLICATE_DETECTION_DEFAULT_THRESHOLD) -> dict
 **HTTP**: `POST /api/v1/songs/{song_id}/find-duplicates?threshold=0.75`

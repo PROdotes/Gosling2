@@ -170,7 +170,7 @@ Where the user left these on 2026-11-10 (they were tired; do not re-litigate, pi
   happens under any status filter that a tag edit pushes the song out of.
 - 2: parked, not explained in detail yet. Explain it plainly before asking for a decision.
 - 3: the user agrees accidents should be guarded against and floated an "undo toast that
-  stays up a while". Real undo is the parked ChangeLog undo work (`docs/todo/changelog_undo.md`):
+  stays up a while". Real undo is the parked ChangeLog undo work (`docs/important/changelog_undo.md`):
   removal hard-deletes the song's links and may delete the file, so it cannot be faked cheaply.
   Cheap fix offered: relabel the dialog buttons "Keep File" / "Delete File". DECLINED: the
   user said leave it as is for now, and that undo should be built one day anyway ("it's why

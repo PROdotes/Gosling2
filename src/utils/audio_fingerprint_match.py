@@ -2,7 +2,7 @@ import numpy as np
 
 # Bounded offset search, in fingerprint items (~7.9 items/sec). +-30 was tested
 # and silently drops true matches whose lead-in differs by more than ~3.8s;
-# +-120 (~15s) is the settled value - see docs/todo/duplicate_detection.md,
+# +-120 (~15s) is the settled value - see docs/important/duplicate_detection.md,
 # "The real constraint is the offset bound, not the fingerprint".
 OFFSET_WINDOW_ITEMS = 120
 

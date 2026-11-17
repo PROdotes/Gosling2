@@ -19,7 +19,7 @@ Parses the filename (stem) using tokens like {Artist}, {Title}, and {Ignore}.
 
 ## MultiEditService
 *Location: `src/services/multi_edit_service.py`*
-Multi-song editing: collapses a selection into one virtual `SongView` (read) and packs single-song-shaped ops into per-song mutation items (write). See `docs/specs/multiedit.md`.
+Multi-song editing: collapses a selection into one virtual `SongView` (read) and packs single-song-shaped ops into per-song mutation items (write). See `docs/done/multiedit.md`.
 
 ### get_multi_view(song_ids: List[int]) -> SongView
 Fetches (`SongRepository.get_by_ids`) and hydrates all songs, then collapses:
@@ -572,7 +572,7 @@ Best-effort removal of the cached waveform for a song. Silent if missing.
 ## DuplicateDetectionService
 *Location: `src/services/duplicate_detection_service.py`*
 
-**Responsibility**: Part 2A test harness for acoustic duplicate detection - read-only, no writes, no `MutationCoordinator` involvement. Temporary: the tuning harness for Part 2, expected to be removed or absorbed into Part 3 (see `docs/todo/duplicate_detection.md`).
+**Responsibility**: Part 2A test harness for acoustic duplicate detection - read-only, no writes, no `MutationCoordinator` involvement. Temporary: the tuning harness for Part 2, expected to be removed or absorbed into Part 3 (see `docs/important/duplicate_detection.md`).
 
 ### find_duplicates(song_id: int, threshold: float = DUPLICATE_DETECTION_DEFAULT_THRESHOLD) -> Optional[dict]
 Runs the song's stored fingerprint against every other computed fingerprint (`AudioFingerprintRepository.get_all_computed`) via `src/utils/audio_fingerprint_match.find_matches`, then resolves matched IDs to slim song info (`SongRepository.search_slim_by_ids`).

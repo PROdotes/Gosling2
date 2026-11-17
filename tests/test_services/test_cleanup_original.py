@@ -182,7 +182,7 @@ class TestCoordinatorCleanup:
         reason="No corroboration of the origin file's identity yet. Comparing it to the "
         "song's audio_hash does not work: WAV imports are transcoded, so the origin and "
         "the stored song never hash alike. Needs OriginHash captured at drop time - see "
-        "docs/todo/file_deletion_chokepoint.md.",
+        "docs/idea/file_deletion_chokepoint.md.",
     )
     def test_refuses_a_same_named_but_different_file(self, populated_db, tmp_path):
         """A dropped file's origin is only a guess at Downloads/<filename>.

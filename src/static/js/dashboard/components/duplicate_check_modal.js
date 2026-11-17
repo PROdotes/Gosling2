@@ -17,7 +17,7 @@ const resultsEl = document.getElementById("dup-check-results");
 
 let modal;
 
-// Score bands per docs/todo/duplicate_detection.md ("What was tested"):
+// Score bands per docs/important/duplicate_detection.md ("What was tested"):
 // ~0.97+ same recording, ~0.75-0.95 related but different, below is noise floor.
 const SAME_RECORDING_THRESHOLD = 0.97;
 

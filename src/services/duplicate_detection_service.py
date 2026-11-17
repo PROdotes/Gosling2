@@ -17,7 +17,7 @@ class DuplicateDetectionService:
     MutationCoordinator involvement (nothing here changes state).
 
     Temporary: this is the tuning harness for Part 2, not the shipped
-    feature. See docs/todo/duplicate_detection.md, "Temporary 'check dupes'
+    feature. See docs/important/duplicate_detection.md, "Temporary 'check dupes'
     button" - expected to be removed or absorbed into Part 3.
     """
 

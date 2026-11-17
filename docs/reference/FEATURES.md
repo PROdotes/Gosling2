@@ -16,7 +16,7 @@
 8. [Staging & File Management](#staging--file-management)
 9. [Data Integrity & Audit](#data-integrity--audit)
 10. [Technical Stack](#technical-stack)
-11. [What's Missing?](#whats-missing)
+11. [Direction and Scope](#direction-and-scope)
 
 ---
 
@@ -37,6 +37,11 @@
 - **Tags/Genres** — Categorize and label songs with custom tags (genres, moods, eras, etc.) and hierarchical categories
 - **Publishers** — Track labels, distributors, and copyright holders with hierarchical publisher relationships
 - **Scalar Field Validation** — Year, BPM, ISRC, track/disc numbers all validated against configurable rules
+- **Mood / Energy** — Live song fields
+- **Multi-Edit** — Select several songs and edit them as one; fields where the songs disagree are flagged
+
+### Settings
+- **Settings Screen** — Edits runtime settings, applied live without a restart: library root, WAV auto-convert on ingest, auto-move on approve, prompt before move, auto-save ID3 on edit, scrubber auto-play, save fields on blur, default search engine
 
 ---
 
@@ -51,6 +56,7 @@
 ### Tools & Utilities
 - **Filename Parser** — Extract structured metadata from file names using templates; preview before applying
 - **Batch Filename Parsing** — Apply extracted metadata from multiple filenames to the database in one operation
+- **Parser Presets** — Saved, reusable filename patterns
 - **Credit Splitter** — Intelligently split artist credit strings into individual contributors
 - **Publisher Splitter** — Split publisher credit strings into individual labels
 - **Artist Lookup** — Check if an artist name already exists in your library before adding
@@ -150,6 +156,10 @@ The system identifies which fields must be completed before a song can be approv
 - **Staging Orphan Cleanup** — Remove orphaned files from staging directory that aren't tracked in DB
 - **Ingestion Collision Check** — Dry-run check before ingesting to detect duplicates or conflicts
 
+### Filing
+- **Smart Renaming** — Move and rename songs on disk by genre-based rules (ordered, first match wins)
+- **Renaming Rules Editor** — Add, edit and reorder the filing rules in the UI
+
 ### Conflict Resolution
 - **Duplicate Detection** — Identify when a file matches an already-active record
 - **Ghost Record Detection** — Identify when a file matches a soft-deleted record
@@ -207,61 +217,15 @@ The system identifies which fields must be completed before a song can be approv
 
 ---
 
-## What's Missing?
+## Direction and Scope
 
 **Product direction:** Gosling2 is being built library-first. Nailing library
 management is the current priority; full radio-automation (on-air playout) is the
-long-term destination. The sections below reflect that ordering.
+long-term destination. The old PyQt app was a radio auto-player; v3 has streaming
+playback but not the on-air automation engine.
 
-### Shipped or in progress (no longer gaps)
-
-These were previously listed as missing but now exist in some form:
-
-- **Smart Renaming** — Auto-rename/file songs on disk by metadata. Done, via the
-  genre-routing rules (`json/rules.json`) + filing service.
-- **Import Presets** — Reusable metadata-extraction patterns. Backed by
-  `json/parser_presets.json` for the filename parser.
-- **Genre Hierarchies** — Hierarchical tag categories (e.g. `Genre::Rock`) already
-  supported via the `::` delimiter.
-- **Mood / Energy** — `mood` and `energy` are live song fields. (Only *auto-detection
-  from audio* remains — see below.)
-- **Batch Metadata Editor (Multi-Edit)** — In progress: collapsed read-view shipped,
-  fan-out write path built. See `docs/specs/multiedit.md`.
-- **Settings screen** — Shipped. A settings modal edits runtime config, persisted to
-  `json/settings.json` and applied live without a restart. The form is generated from
-  a pydantic `Settings` model; immutable code facts (paths, enums, validation rules)
-  stay in `config.py`. Editable settings: library root, WAV auto-convert on ingest,
-  auto-move on approve, prompt before move, auto-save ID3 on edit, scrubber auto-play,
-  save scalar fields on blur, default search engine.
-
-### Near-term gaps (library management)
-
-The remaining work to call library management "complete":
-
-- **Renaming Rules editor** — In-UI CRUD for `json/rules.json`: ordered,
-  first-match-wins genre→path rules with a token palette and reorder. (Parity with old
-  exe.)
-- **Artwork** — Cover-art extraction, storage, and display.
-- **Advanced Search** — Saved searches and full-text improvements.
-- **Statistics** — Library analytics (counts, coverage, gaps).
-- **Lyrics** — Store and search song lyrics.
-- **External Data Sources** — MusicBrainz / AcousticBrainz / Last.fm enrichment.
-- **Mood/Energy Analysis** — Auto-detect mood/energy from audio (fields already exist).
-- **Language Detection** (idea, parked) — Suggest a Jezik tag from a ~30s clip via
-  offline Whisper language ID, hooked into the ingest ffmpeg pass. Suggest-only, never
-  auto-apply: mixed-language songs (Hebrew/Arabic Mizrahi, Balkan with Turkish loanwords)
-  get a confident single answer that may be wrong.
-
-### Long-term: radio automation (playout)
-
-The old PyQt app was a radio auto-player; v3 has streaming playback but not the
-on-air automation engine. This is the eventual product axis, deferred until library
-management is solid:
-
-- **Playlists / Queue** — Build and manage playout playlists.
-- **Arming & Playback Control** — Arm media for on-air, playback control surface.
-- **Rotation Rules** — Automated scheduling/rotation across the library.
-- **Separation Rules** — Artist/title separation constraints during automation.
+Open work is not listed here: it lives in `docs/important/` (needed now) and
+`docs/idea/` (later or undecided), plus the unreviewed `docs/feature_inventory.md`.
 
 ### Out of scope (single-user local app)
 

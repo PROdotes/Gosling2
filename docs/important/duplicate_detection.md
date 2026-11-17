@@ -105,7 +105,7 @@ after this lands.
   normalisation rule, or SQL-vs-Python decision is pinned. It must also be reconciled with
   what already exists: the `MediaName_Search` column on `MediaSources`, the exact-match
   `find_duplicate_groups` in `song_repository.py`, and the diacritic handling in
-  `docs/todo/identity_normalization_gap.md`. Do not start 2B from this document alone.
+  `docs/important/identity_normalization_gap.md`. Do not start 2B from this document alone.
 - **Part 3** integration remains open by design (options A/B/C below).
 
 Part 2A, by contrast, is buildable from this document as written - it is a pure module and

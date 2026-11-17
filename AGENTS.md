@@ -4,7 +4,7 @@ Music-library manager for a radio station. FastAPI backend (`src/engine_server.p
 
 ## Navigation
 
-Read `docs/lookup/` before exploring code or launching search agents — it is the LLM-oriented map of the codebase (data layer, routers, services, JS modules, utils). Only deep-search when the lookup docs don't answer. Roadmap lives in `docs/FEATURES.md`; specs in `docs/specs/` and `docs/todo/`; architecture vocabulary in `.Codex/skills/improve-codebase-architecture/LANGUAGE.md` (use module/interface/seam/depth — not component/boundary/unit).
+Read `docs/lookup/` before exploring code or launching search agents — it is the LLM-oriented map of the codebase (data layer, routers, services, JS modules, utils). Only deep-search when the lookup docs don't answer. Docs (outside `docs/lookup/`) are sorted by status: `docs/important/` (needed now), `docs/idea/` (later or undecided), `docs/done/` (shipped), `docs/reference/` (standards, and `FEATURES.md`, the overview of what the app does). `docs/feature_inventory.md` is an unreviewed list of features mined from deleted docs. Docs hold ideas and decisions, not technical specs; architecture vocabulary in `.Codex/skills/improve-codebase-architecture/LANGUAGE.md` (use module/interface/seam/depth — not component/boundary/unit).
 
 ## Architecture invariants
 
@@ -27,6 +27,6 @@ Each of these was established after a real bug. Violating one is never a style i
 - No emoji or Unicode icons anywhere in source — they have corrupted ID3 JSON serialization before. Plain ASCII strings only.
 - Browser-served assets go in `src/static/resources/` (served at `/static/resources/`); the root `resources/` folder is PyInstaller-only.
 - Songs can belong to multiple albums; the primary album drives the single ID3 album frame. Test album features against a two-album song.
-- Entity renames (artist/composer) are DB-only by design; ID3 files go stale intentionally and are re-synced by a user-triggered bulk write (see `docs/todo/id3_stale_tracking.md`).
+- Entity renames (artist/composer) are DB-only by design; ID3 files go stale intentionally and are re-synced by a user-triggered bulk write (see `docs/important/id3_stale_tracking.md`).
 - Work in small, review-sized units testable at a seam; the user personally reviews backend diffs. Nudge for a commit when a unit is done; keep commit messages to one terse subject line.
 - Before ending a session: `ruff check .`, `black .`, and `pytest` (at minimum the affected modules).

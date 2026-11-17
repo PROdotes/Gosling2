@@ -24,7 +24,7 @@ def find_duplicates(
     or above `threshold`. Writes nothing.
 
     Temporary: this is the tuning harness for Part 2, not the shipped
-    feature - see docs/todo/duplicate_detection.md. `threshold` is a query
+    feature - see docs/important/duplicate_detection.md. `threshold` is a query
     param specifically so it can be tuned against live data without a
     redeploy.
     """
