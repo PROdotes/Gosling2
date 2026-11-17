@@ -216,7 +216,7 @@ Bulk identity cleanup.
 Attaches UI listeners.
 
 ### getState()
-Returns the current sidebar filter state including mode, active filters, and visibility.
+Returns the search for `filterSongs`: `{ filters, exclude, allOf, live, hasOriginal }`. `allOf` holds section keys set to "all of" that have 2+ included values; locked sections (from `locked_modes`) are never sent.
 
 ### load()
 Fetches counts and values.
@@ -233,14 +233,14 @@ Collapses sidebar.
 ### toggle()
 Toggles sidebar state.
 
-### toggleValue(section, value, checked)
-Updates filter selection.
+### _includeValue / _excludeValue / _clearValue(key, value, cat)
+Updates filter selection. A row click includes or clears, the hover "not" target excludes, a chip click clears. Library values map to true / false / null.
 
 ### applyFilters()
 Triggers filtered search.
 
 ### reapply()
-Re-triggers current filters after mode switch.
+Re-triggers current filters after a tab switch.
 
 ### clearAll()
 Resets filters.
@@ -252,7 +252,7 @@ Status check.
 Inline sidebar search for values.
 
 ### saveFilterState()
-Persistence.
+Persistence in localStorage `gosling_filter_state`: included, excluded, library, last-used any of / all of per section, sidebar visibility. Older saved state (global mode, liveOnly) is read once and its mode ignored.
 
 ### loadSavedFilterState()
 Retrieval.

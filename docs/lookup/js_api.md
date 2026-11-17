@@ -359,8 +359,8 @@ Helper to check if an error is a fetch AbortError.
 ### getFilterValues()
 Fetches all unique values for sidebar filters (Genres, Years, etc).
 
-### filterSongs(filters, mode, liveOnly)
-Fetches songs matching multiple filter criteria.
+### filterSongs(search, q)
+Fetches songs matching the sidebar search. `search` is `FilterSidebarHandler.getState()`: `{ filters, exclude, allOf, live, hasOriginal }`.
 
 ---
 

@@ -12,7 +12,6 @@ import { PROCESSING_STATUS } from "../constants.js";
 // (see setActiveStatusFilters). Used to decide whether an edited song still
 // belongs in the current list — only STATUS filters are evaluated client-side.
 let activeStatusFilters = [];
-let activeFilterMode = "ALL";
 
 // Songs that an in-editor edit has pushed out of the active status filter. They
 // stay rendered (dimmed) until swept, so the list doesn't shift under the user.
@@ -31,24 +30,22 @@ const STATUS_PREDICATES = {
 };
 
 // True if the song still matches the active status filters. No status filter
-// active => always true (nothing to tombstone). Other facets (artist/genre/…)
-// are intentionally not re-evaluated here.
+// active => always true (nothing to tombstone). Statuses are always "any of"
+// (filter_slim). Other facets (artist/genre/…) are intentionally not
+// re-evaluated here.
 function songMatchesStatuses(song) {
     if (!activeStatusFilters.length) return true;
     const preds = activeStatusFilters
         .map((key) => STATUS_PREDICATES[key])
         .filter(Boolean);
     if (!preds.length) return true;
-    return activeFilterMode === "ALL"
-        ? preds.every((p) => p(song))
-        : preds.some((p) => p(song));
+    return preds.some((p) => p(song));
 }
 
 // Mirror the sidebar's active status filters into this module so patchSongRow
 // can decide list membership without coupling the renderer to the sidebar.
-export function setActiveStatusFilters(statuses, mode) {
+export function setActiveStatusFilters(statuses) {
     activeStatusFilters = statuses || [];
-    activeFilterMode = mode || "ALL";
 }
 
 function compareRow(label, dbValue, fileValue) {

@@ -25,7 +25,7 @@ Renders a standardized delete button section for the detail panel.
 ### renderSongs(songs, selectedId)
 Renders the list of song cards. Highlights the selected song.
 
-### setActiveStatusFilters(statuses, mode)
+### setActiveStatusFilters(statuses)
 Mirrors the sidebar's active status filters into the songs renderer so patchSongRow can decide list membership without coupling to the sidebar.
 
 ### patchSongRow(ctx, fresh)

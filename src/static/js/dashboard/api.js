@@ -713,15 +713,31 @@ export function getChangelog(limit = 500) {
     return fetchJson(`/api/v1/audit/changelog?limit=${limit}`);
 }
 
-export function filterSongs(filters, mode = "ALL", liveOnly = false, hasOriginal = false, q = "") {
+/**
+ * Filter songs. `search` is FilterSidebarHandler.getState():
+ *   filters  - { artists: [...], tags: ["Cat:Value"], ... }  included values
+ *   exclude  - { not_artists: [...], not_tags: [...], ... }   left-out values
+ *   allOf    - section keys switched to "all of"
+ *   live / hasOriginal - true, false or null (either)
+ */
+export function filterSongs(search = {}, q = "") {
+    const {
+        filters = {},
+        exclude = {},
+        allOf = [],
+        live = null,
+        hasOriginal = null,
+    } = search;
     const params = new URLSearchParams();
-    params.set("mode", mode);
-    if (liveOnly) params.set("live_only", "true");
-    if (hasOriginal) params.set("has_original", "true");
+    if (live !== null) params.set("live", String(live));
+    if (hasOriginal !== null) params.set("has_original", String(hasOriginal));
     if (q) params.set("q", q);
-    for (const [key, values] of Object.entries(filters)) {
-        for (const v of values) {
-            params.append(key, v);
+    for (const key of allOf) params.append("all_of", key);
+    for (const group of [filters, exclude]) {
+        for (const [key, values] of Object.entries(group)) {
+            for (const v of values) {
+                params.append(key, v);
+            }
         }
     }
     return runSearch("songs", `/api/v1/songs/filter?${params.toString()}`);

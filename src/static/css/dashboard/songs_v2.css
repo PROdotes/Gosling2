@@ -35,79 +35,32 @@
     border-right: none;
 }
 
+/* Thin bar: Open all / Close all on the left, Clear all (only when something is picked) on the right. */
 #songs-workspace .filter-header {
     display: flex;
-    padding: 12px 12px 6px;
-    gap: 4px;
-}
-
-/* ALL/ANY mode as a readable sentence: "Songs matching [every] [any] filter" */
-#songs-workspace .filter-mode-line {
-    display: flex;
+    justify-content: space-between;
     align-items: center;
-    justify-content: center;
-    gap: 2px;
-    padding: 0 8px 12px;
+    padding: 4px 8px;
     border-bottom: 1px solid var(--border-subtle);
-    color: var(--text-dim);
-    font-size: 11px;
+    min-height: 28px;
 }
 
-/* every/any as one outlined segmented control so both halves read as clickable */
-#songs-workspace .filter-mode-seg {
-    display: inline-flex;
-    margin: 0 2px;
-    border: 1px solid var(--border-strong);
-    border-radius: 4px;
-    overflow: hidden;
-}
-
-#songs-workspace .filter-mode-word {
+#songs-workspace .filter-ctrl-btn {
     background: transparent;
-    color: var(--text-dim);
-    padding: 2px 6px;
+    color: var(--text-mut);
+    padding: 2px 4px;
     font-size: 11px;
-    font-weight: 700;
+    border-radius: 3px;
     border: none;
     cursor: pointer;
     font-family: inherit;
 }
 
-#songs-workspace .filter-mode-word + .filter-mode-word {
-    border-left: 1px solid var(--border-strong);
-}
-
-#songs-workspace .filter-mode-word:hover {
-    color: var(--text-pure);
-}
-
-#songs-workspace .filter-mode-word.active {
-    background: var(--border-strong);
-    color: var(--text-pure);
-}
-
-#songs-workspace .filter-ctrl-btn {
-    flex: 1;
-    background: transparent;
-    color: var(--text-sec);
-    padding: 4px;
-    font-size: 10px;
-    font-weight: 700;
-    border-radius: 4px;
-    border: 1px solid transparent;
-    cursor: pointer;
-    font-family: inherit;
-}
-
-#songs-workspace .filter-ctrl-btn:hover {
+#songs-workspace .filter-ctrl-btn:hover,
+#songs-workspace .filter-ctrl-btn:focus-visible {
     background: var(--bg-hover);
     color: var(--text-pure);
-}
-
-#songs-workspace .filter-ctrl-btn.active {
-    background: var(--bg-hover);
-    color: var(--text-pure);
-    border-color: var(--border-subtle);
+    outline: none;
 }
 
 #songs-workspace .filter-sections {
@@ -118,27 +71,33 @@
 
 #songs-workspace .filter-section {
     border-bottom: 1px solid var(--border-subtle);
-    padding: 12px 0;
+    padding: 0 0 12px;
 }
 
 /* .filter-section-header typography lives in base.css (.section-title primitive).
-   The section owns the divider, so the header drops its own rule and spacing;
-   otherwise a collapsed section renders as two lines around empty space. */
+   The section owns the divider, so the header drops its own rule. The header
+   sticks to the top while its values scroll, so the any of / all of word stays
+   in view; it needs its own background to cover the rows under it. */
 #songs-workspace .filter-section-header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--bg-window);
     cursor: pointer;
     user-select: none;
     border-bottom: none;
     margin-bottom: 0;
-    padding-bottom: 0;
+    padding: 12px 0 8px 12px;
     color: var(--text);
     font-size: 12px;
     font-weight: 800;
 }
 
-/* Re-centre the base tick for the larger header text. */
+/* Re-centre the base tick for the larger header text (top padding is 4px larger). */
 #songs-workspace .filter-section-header::before {
     top: 50%;
     transform: translateY(-50%);
+    margin-top: 2px;
 }
 
 #songs-workspace .filter-section-count {
@@ -147,16 +106,57 @@
     letter-spacing: 0;
 }
 
-#songs-workspace .filter-section-body {
-    margin-top: 8px;
+#songs-workspace .filter-section-end {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* any of / all of: a word, clickable when the section can switch. */
+#songs-workspace .filter-section-mode {
+    background: transparent;
+    border: none;
+    border-bottom: 1px dotted #d4a27d;
+    color: #d4a27d;
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: none;
+    padding: 1px 0;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+#songs-workspace .filter-section-mode:hover,
+#songs-workspace .filter-section-mode:focus-visible {
+    color: var(--text-pure);
+    border-bottom-color: var(--text-pure);
+    outline: none;
+}
+
+#songs-workspace .filter-section-mode.locked {
+    color: var(--text-mut);
+    border-bottom-color: transparent;
+    cursor: default;
 }
 
 #songs-workspace .filter-section-header:hover {
     color: var(--text-pure);
 }
 
+#songs-workspace .filter-section-body {
+    margin-top: 0;
+}
+
+/* A row is the value button plus a separate "not" target shown on hover. */
+#songs-workspace .filter-row {
+    position: relative;
+}
+
 #songs-workspace .filter-value {
     position: relative;
+    display: block;
     width: 100%;
     text-align: left;
     padding: 5px 8px 5px 24px;
@@ -167,17 +167,34 @@
     border: none;
     cursor: pointer;
     font-family: inherit;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     transition: background 0.1s ease, color 0.1s ease;
 }
 
-#songs-workspace .filter-value:hover {
+#songs-workspace .filter-row:hover .filter-value {
     background: rgba(255, 255, 255, 0.04);
     color: var(--text);
+    padding-right: 40px;
+}
+
+/* What the next click adds ("or" / "and"), shown before the name on hover. */
+#songs-workspace .filter-value-pre {
+    display: none;
+    margin-right: 4px;
+    color: #d4a27d;
+    font-weight: 700;
+}
+
+#songs-workspace .filter-row:hover .filter-value-pre {
+    display: inline;
 }
 
 /* Selected = a marker in the indent plus light-orange text; full accent orange
    reads as "special" rather than "on" and outweighs the section header. */
-#songs-workspace .filter-value.active {
+#songs-workspace .filter-value.active,
+#songs-workspace .filter-row:hover .filter-value.active {
     color: #d4a27d;
 }
 
@@ -193,13 +210,92 @@
     transform: translateY(-50%);
 }
 
+/* Left out = red, struck through, with a dash in the indent. */
+#songs-workspace .filter-value.excluded,
+#songs-workspace .filter-row:hover .filter-value.excluded {
+    color: #e8817a;
+}
+
+#songs-workspace .filter-value.excluded .filter-value-name {
+    text-decoration: line-through;
+    text-decoration-color: rgba(232, 129, 122, 0.6);
+}
+
+#songs-workspace .filter-value.excluded::before {
+    content: "";
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    width: 8px;
+    height: 2px;
+    border-radius: 1px;
+    background: #e8817a;
+    transform: translateY(-50%);
+}
+
+#songs-workspace .filter-not {
+    display: none;
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    color: var(--text-mut);
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    padding: 1px 5px;
+    cursor: pointer;
+}
+
+#songs-workspace .filter-row:hover .filter-not {
+    display: block;
+}
+
+#songs-workspace .filter-not:hover,
+#songs-workspace .filter-not:focus-visible {
+    color: #e8817a;
+    border-color: rgba(232, 129, 122, 0.4);
+    outline: none;
+}
+
+/* Chip tray: one group per section, "and"/"or" glued to the chip after it. */
 #songs-workspace .filter-active-chips {
     padding: 12px;
     border-top: 1px solid var(--border-subtle);
     display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+    flex-direction: column;
+    gap: 8px;
     background: rgba(0, 0, 0, 0.2);
+    max-height: 40%;
+    overflow-y: auto;
+}
+
+#songs-workspace .filter-chip-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+}
+
+#songs-workspace .filter-chip-group + .filter-chip-group {
+    border-top: 1px solid var(--border-strong);
+    padding-top: 8px;
+}
+
+#songs-workspace .filter-chip-unit {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+}
+
+#songs-workspace .filter-chip-join {
+    color: var(--text-dim);
+    font-size: 11px;
 }
 
 #songs-workspace .filter-chip {
@@ -209,25 +305,44 @@
     font-size: 11px;
     padding: 4px 8px;
     border-radius: 4px;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 6px;
     font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+#songs-workspace .filter-chip:hover,
+#songs-workspace .filter-chip:focus-visible {
+    border-color: rgba(239, 68, 68, 0.5);
+    outline: none;
+}
+
+#songs-workspace .filter-chip.excluded {
+    color: #e8817a;
+    border-color: rgba(232, 129, 122, 0.25);
+}
+
+#songs-workspace .filter-chip-not {
+    font-size: 9px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
 }
 
 #songs-workspace .filter-chip-remove {
-    background: transparent;
-    border: none;
     color: var(--text-mut);
-    cursor: pointer;
     font-size: 10px;
-    display: flex;
-    align-items: center;
-    font-family: inherit;
 }
 
-#songs-workspace .filter-chip-remove:hover {
+#songs-workspace .filter-chip:hover .filter-chip-remove {
     color: var(--accent-red);
+}
+
+#songs-workspace .filter-chips-empty {
+    color: var(--text-mut);
+    font-size: 11px;
 }
 
 /* ── PANE 2: SONG LIST ──────────────────────────────────────────────────── */

@@ -194,7 +194,7 @@ const ctx = {
             state.totalLibraryCount = count;
         } else if (state.totalLibraryCount === 0) {
             // Filters active on load — fetch unfiltered total in background
-            filterSongs({}, "ALL", false, false, "")
+            filterSongs({}, "")
                 .then((items) => {
                     if (Array.isArray(items)) {
                         state.totalLibraryCount = items.length;
@@ -437,11 +437,11 @@ const webSearchHandler = new WebSearchHandler(ctx);
 webSearchHandler.setupListeners();
 
 async function doSongSearch() {
-    const { filters, mode, liveOnly, hasOriginal } = filterSidebar.getState();
+    const search = filterSidebar.getState();
     // Mirror the active status filters so an edit that moves a song out of the
     // current bucket can tombstone its row (see patchSongRow).
-    setActiveStatusFilters(filters.statuses || [], mode);
-    const result = filterSongs(filters, mode, liveOnly, hasOriginal, state.currentQuery);
+    setActiveStatusFilters(search.filters.statuses || []);
+    const result = filterSongs(search, state.currentQuery);
     try {
         const items = await result;
         if (items === ABORTED) return;

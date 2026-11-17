@@ -49,12 +49,12 @@ function rowEl(id) {
 beforeEach(() => {
     document.body.innerHTML = '<div id="song-list-panel"></div>';
     state = { displayedItems: [], selectedIndex: -1 };
-    setActiveStatusFilters([], "ALL"); // reset module-level filter context
+    setActiveStatusFilters([]); // reset module-level filter context
 });
 
 describe("patchSongRow — live row refresh", () => {
     test("re-renders blocker pills from the fresh song", () => {
-        setActiveStatusFilters([], "ALL"); // no status filter => no tombstoning
+        setActiveStatusFilters([]); // no status filter => no tombstoning
         const song = makeSong({
             review_blockers: [{ name: "composers", pill: "CMP" }],
         });
@@ -74,7 +74,7 @@ describe("patchSongRow — live row refresh", () => {
 
 describe("status-filter membership / tombstone", () => {
     test("marking reviewed under Not Done tombstones + flashes the row", () => {
-        setActiveStatusFilters(["not_done"], "ALL");
+        setActiveStatusFilters(["not_done"]);
         renderSongs(ctx, [
             makeSong({ processing_status: PROCESSING_STATUS.NEEDS_REVIEW }),
         ]);
@@ -90,7 +90,7 @@ describe("status-filter membership / tombstone", () => {
     });
 
     test("re-entering the filter (un-review) clears the tombstone", () => {
-        setActiveStatusFilters(["not_done"], "ALL");
+        setActiveStatusFilters(["not_done"]);
         renderSongs(ctx, [makeSong()]);
         patchSongRow(
             ctx,
@@ -106,7 +106,7 @@ describe("status-filter membership / tombstone", () => {
     });
 
     test("filling the last blocker leaves the Missing Data bucket", () => {
-        setActiveStatusFilters(["missing_data"], "ALL");
+        setActiveStatusFilters(["missing_data"]);
         renderSongs(ctx, [
             makeSong({ review_blockers: [{ name: "year", pill: "YR" }] }),
         ]);
@@ -115,7 +115,7 @@ describe("status-filter membership / tombstone", () => {
     });
 
     test("no status filter => marking reviewed does not tombstone", () => {
-        setActiveStatusFilters([], "ALL");
+        setActiveStatusFilters([]);
         renderSongs(ctx, [makeSong()]);
         patchSongRow(
             ctx,
@@ -130,7 +130,7 @@ describe("flushTombstones — sweep on mouseleave", () => {
 
     test("sweeps unselected tombstones but never the selected row", () => {
         vi.useFakeTimers();
-        setActiveStatusFilters(["not_done"], "ALL");
+        setActiveStatusFilters(["not_done"]);
         const s1 = makeSong({ id: 1 });
         const s2 = makeSong({ id: 2 });
         renderSongs(ctx, [s1, s2]);
@@ -163,7 +163,7 @@ describe("flushTombstones — sweep on mouseleave", () => {
 
     test("flush keeps the selected row's tombstone if it is the only one", () => {
         vi.useFakeTimers();
-        setActiveStatusFilters(["not_done"], "ALL");
+        setActiveStatusFilters(["not_done"]);
         renderSongs(ctx, [makeSong({ id: 1 })]);
         state.selectedIndex = 0;
         patchSongRow(

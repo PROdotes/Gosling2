@@ -33,6 +33,9 @@ Fields whose values are additionally split on ", " during metadata extraction: `
 ### ALBUM_DEFAULT_TYPE
 `"Single"`. Related: `SONG_DEFAULT_YEAR = 2026`.
 
+### FILTER_ALL_OF_SECTIONS / FILTER_TAG_SECTION_PREFIX / FILTER_LOCKED_MODES
+Song filter sidebar. Sections that may switch to "all of" (`artists`, `contributors`, `genres`, `albums`, `publishers`, plus `tag:` + category), and the locked ones (`years`/`decades`/`statuses` any, `library` all) sent to the sidebar via `/songs/filter-values`.
+
 ### YEAR_VALIDATION
 Bundles `YEAR_MIN = 1860` and `YEAR_MAX = current_year + 1` for `SCALAR_VALIDATION`.
 

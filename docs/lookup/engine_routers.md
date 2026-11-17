@@ -61,13 +61,14 @@ Bare view of a soft-deleted song (rejected or plain-deleted) — no credits/albu
 **HTTP**: `GET /api/v1/songs/filter-values?q=...`
 - Returns all distinct values for each filter category (artists, years, decades, genres, albums, publishers, tags).
 - Optional `q` param: filters each category server-side. Empty `q` returns all values (existing behavior).
+- Adds `locked_modes` (`FILTER_LOCKED_MODES`): sections whose any of / all of never changes.
 - Wraps `CatalogService.get_filter_values(q)`.
 
 ### async def filter_songs() -> List[SongSlimView]
-**HTTP**: `GET /api/v1/songs/filter?artists=...&years=...&genres=...&mode=ALL`
-- Filters songs by sidebar criteria. Accepts repeated query params for each category.
-- `mode=ALL` (default) = AND logic; `mode=ANY` = OR logic.
-- `statuses` accepts: `not_done`, `ready_to_finalize`, `missing_data`, `done`.
+**HTTP**: `GET /api/v1/songs/filter?genres=Jazz&genres=Rock&all_of=genres&not_tags=Jezik:English&live=false`
+- Filters songs by sidebar criteria. Accepts repeated query params for each category, `not_<category>` to leave values out, `all_of` per section, and `live` / `has_original` as true/false.
+- Sections AND together; inside a section "any of" unless named in `all_of`. An `all_of` key that cannot switch (years, decades, statuses, anything not in `FILTER_ALL_OF_SECTIONS` or `tag:<Category>`) returns 422.
+- `statuses` accepts: `not_done`, `ready_to_finalize`, `missing_data`, `done`, `deleted`.
 - Returns `List[SongSlimView]`.
 - Wraps `CatalogService.filter_songs_slim`.
 
