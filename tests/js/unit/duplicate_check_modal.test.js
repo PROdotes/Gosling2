@@ -70,7 +70,7 @@ describe("DuplicateCheckModal", () => {
 
         await modalModule.openDuplicateCheckModal({ songId: 1 });
 
-        expect(statusEl.textContent).toMatch(/no fingerprint/i);
+        expect(statusEl.textContent).toMatch(/hasn.t been analyzed for audio matches/i);
         expect(resultsEl.innerHTML).toBe("");
     });
 
