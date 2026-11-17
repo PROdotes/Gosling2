@@ -44,8 +44,18 @@ class TestGetFilterValues:
             "albums",
             "publishers",
             "tag_categories",
+            "locked_modes",
         ):
             assert key in data, f"Missing key: {key}"
+
+    def test_locked_modes(self, api):
+        data = api.get("/api/v1/songs/filter-values").json()
+        assert data["locked_modes"] == {
+            "years": "any",
+            "decades": "any",
+            "statuses": "any",
+            "library": "all",
+        }
 
     def test_artists_contains_expected_names(self, api):
         data = api.get("/api/v1/songs/filter-values").json()
@@ -117,28 +127,51 @@ class TestFilterSongsArtist:
         resp = api.get("/api/v1/songs/filter", params={"artists": "Nobody Famous"})
         assert resp.json() == []
 
-    def test_filter_multiple_artists_any_mode(self, api):
+    def test_filter_multiple_artists_default_any_of(self, api):
         resp = api.get(
             "/api/v1/songs/filter",
             params=[
                 ("artists", "Nirvana"),
                 ("artists", "Foo Fighters"),
-                ("mode", "ANY"),
             ],
         )
         ids = {s["id"] for s in resp.json()}
         assert ids == {1, 2}, f"Expected {{1, 2}}, got {ids}"
 
-    def test_filter_multiple_artists_all_mode_returns_empty(self, api):
+    def test_filter_multiple_artists_all_of_returns_empty(self, api):
         # No song has BOTH Nirvana and Foo Fighters as Performer
         resp = api.get(
             "/api/v1/songs/filter",
             params=[
                 ("artists", "Nirvana"),
                 ("artists", "Foo Fighters"),
-                ("mode", "ALL"),
+                ("all_of", "artists"),
             ],
         )
+        assert resp.json() == []
+
+    def test_all_of_tag_category_accepted(self, api):
+        resp = api.get(
+            "/api/v1/songs/filter",
+            params=[("tags", "Mood:Energetic"), ("all_of", "tag:Mood")],
+        )
+        assert resp.status_code == 200
+        assert {s["id"] for s in resp.json()} == {1}
+
+    def test_all_of_locked_section_is_rejected(self, api):
+        resp = api.get(
+            "/api/v1/songs/filter",
+            params=[("years", 1991), ("years", 1997), ("all_of", "years")],
+        )
+        assert resp.status_code == 422
+
+    def test_not_artists(self, api):
+        resp = api.get("/api/v1/songs/filter", params={"not_artists": "Nirvana"})
+        ids = {s["id"] for s in resp.json()}
+        assert 1 not in ids and len(ids) == 8
+
+    def test_live_false(self, api):
+        resp = api.get("/api/v1/songs/filter", params={"live": "false"})
         assert resp.json() == []
 
 

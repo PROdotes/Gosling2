@@ -6,7 +6,7 @@ from src.data.tag_repository import TagRepository
 from src.data.song_album_repository import SongAlbumRepository
 from src.data.publisher_repository import PublisherRepository
 from src.services.logger import logger
-from src.engine.config import ProcessingStatus
+from src.engine.config import FILTER_TAG_SECTION_PREFIX, ProcessingStatus
 from src.utils.text import normalize_for_search
 
 if TYPE_CHECKING:
@@ -879,102 +879,143 @@ class SongRepository(MediaSourceRepository):
         publishers: Optional[List[str]] = None,
         statuses: Optional[List[str]] = None,
         tags: Optional[List[str]] = None,
-        live_only: bool = False,
-        has_original: bool = False,
-        mode: str = "ALL",
+        not_artists: Optional[List[str]] = None,
+        not_contributors: Optional[List[str]] = None,
+        not_years: Optional[List[int]] = None,
+        not_decades: Optional[List[int]] = None,
+        not_genres: Optional[List[str]] = None,
+        not_albums: Optional[List[str]] = None,
+        not_publishers: Optional[List[str]] = None,
+        not_tags: Optional[List[str]] = None,
+        all_of: Optional[List[str]] = None,
+        live: Optional[bool] = None,
+        has_original: Optional[bool] = None,
         q: Optional[str] = None,
         conn: Optional[sqlite3.Connection] = None,
     ) -> List[dict]:
         """
         Returns slim song rows matching the given filter criteria.
-        mode='ALL' = AND logic (intersection), mode='ANY' = OR logic (union).
-        statuses: list of 'not_done', 'ready_to_finalize', 'missing_data', 'done'
+
+        Sections always combine with AND. Inside a section the included values
+        are "any of" (the song has at least one) unless the section key is in
+        all_of, which makes it "all of" (the song has every one). Excluded
+        (not_*) values always drop any song that has one of them.
+        Section keys: artists, contributors, genres, albums, publishers, and
+        "tag:<Category>" for each tag category. Years, decades and statuses are
+        always "any of".
+        tags / not_tags: "Category:Value" strings.
+        live / has_original: True = must be, False = must not be, None = either.
+        statuses: list of 'not_done', 'ready_to_finalize', 'missing_data', 'done', 'deleted'
         """
-        logger.debug(f"[SongRepository] -> filter_slim(mode={mode})")
+        logger.debug(f"[SongRepository] -> filter_slim(all_of={all_of})")
 
-        subqueries: List[str] = []
+        clauses: List[str] = []
         params: List[Any] = []
-        is_all = mode.upper() == "ALL"
+        all_of_set = set(all_of or [])
 
-        def _add(sq: str, vals: List[Any]):
-            subqueries.append(sq)
-            params.extend(vals)
-
-        def _add_standard_filter(values: Optional[List[Any]], base_sq: str, col: str):
-            if not values:
-                return
-            if is_all:
-                for v in values:
-                    _add(f"{base_sq} AND {col} = ?", [v])
-            else:
-                ph = ",".join(["?"] * len(values))
-                _add(f"{base_sq} AND {col} IN ({ph})", values)
+        def _section(
+            key: str,
+            base_sq: str,
+            col: str,
+            included: Optional[List[Any]],
+            excluded: Optional[List[Any]],
+            base_params: Optional[List[Any]] = None,
+        ):
+            bp = list(base_params or [])
+            if included:
+                if key in all_of_set:
+                    for v in included:
+                        clauses.append(f"m.SourceID IN ({base_sq} AND {col} = ?)")
+                        params.extend(bp + [v])
+                else:
+                    ph = ",".join(["?"] * len(included))
+                    clauses.append(f"m.SourceID IN ({base_sq} AND {col} IN ({ph}))")
+                    params.extend(bp + list(included))
+            if excluded:
+                ph = ",".join(["?"] * len(excluded))
+                clauses.append(f"m.SourceID NOT IN ({base_sq} AND {col} IN ({ph}))")
+                params.extend(bp + list(excluded))
 
         # 1. Standard matching fields
-        _add_standard_filter(
-            artists,
+        _section(
+            "artists",
             "SELECT sc.SourceID FROM SongCredits sc JOIN ArtistNames an ON sc.CreditedNameID = an.NameID JOIN Roles r ON sc.RoleID = r.RoleID WHERE an.IsDeleted = 0 AND r.RoleName = 'Performer'",
             "an.DisplayName",
+            artists,
+            not_artists,
         )
-        _add_standard_filter(
-            contributors,
+        _section(
+            "contributors",
             "SELECT sc.SourceID FROM SongCredits sc JOIN ArtistNames an ON sc.CreditedNameID = an.NameID WHERE an.IsDeleted = 0",
             "an.DisplayName",
+            contributors,
+            not_contributors,
         )
-        _add_standard_filter(
-            years,
+        _section(
+            "years",
             "SELECT s.SourceID FROM Songs s WHERE 1=1",
             "s.RecordingYear",
+            years,
+            not_years,
         )
-        _add_standard_filter(
-            genres,
+        _section(
+            "genres",
             "SELECT mst.SourceID FROM MediaSourceTags mst JOIN Tags t ON mst.TagID = t.TagID WHERE t.TagCategory = 'Genre' AND t.IsDeleted = 0",
             "t.TagName",
+            genres,
+            not_genres,
         )
-        _add_standard_filter(
-            albums,
+        _section(
+            "albums",
             "SELECT sa.SourceID FROM SongAlbums sa JOIN Albums a ON sa.AlbumID = a.AlbumID WHERE a.IsDeleted = 0",
             "a.AlbumTitle",
+            albums,
+            not_albums,
         )
-        _add_standard_filter(
-            publishers,
+        _section(
+            "publishers",
             "SELECT rp.SourceID FROM RecordingPublishers rp JOIN Publishers p ON rp.PublisherID = p.PublisherID WHERE p.IsDeleted = 0",
             "p.PublisherName",
+            publishers,
+            not_publishers,
         )
 
-        # 2. Decades
+        # 2. Decades (always "any of": a song has one year)
+        def _decade_sq(ds: List[int]) -> str:
+            ranges = " OR ".join(
+                ["(s.RecordingYear >= ? AND s.RecordingYear < ?)"] * len(ds)
+            )
+            return f"SELECT s.SourceID FROM Songs s WHERE {ranges}"
+
         if decades:
-            base = "SELECT s.SourceID FROM Songs s WHERE"
-            if is_all:
-                for d in decades:
-                    _add(
-                        f"{base} s.RecordingYear >= ? AND s.RecordingYear < ?",
-                        [d, d + 10],
-                    )
-            else:
-                clauses = " OR ".join(
-                    ["(s.RecordingYear >= ? AND s.RecordingYear < ?)"] * len(decades)
-                )
-                _add(f"{base} {clauses}", [val for d in decades for val in (d, d + 10)])
+            clauses.append(f"m.SourceID IN ({_decade_sq(decades)})")
+            params.extend([val for d in decades for val in (d, d + 10)])
+        if not_decades:
+            clauses.append(f"m.SourceID NOT IN ({_decade_sq(not_decades)})")
+            params.extend([val for d in not_decades for val in (d, d + 10)])
 
-        # 3. Tags (category:value)
-        if tags:
-            parsed = [t.split(":", 1) for t in tags if ":" in t]
-            if parsed:
-                base = "SELECT mst.SourceID FROM MediaSourceTags mst JOIN Tags t ON mst.TagID = t.TagID WHERE t.IsDeleted = 0 AND"
-                if is_all:
-                    for cat, val in parsed:
-                        _add(f"{base} t.TagName = ? AND t.TagCategory = ?", [val, cat])
-                else:
-                    clauses = " OR ".join(
-                        ["(t.TagName = ? AND t.TagCategory = ?)"] * len(parsed)
-                    )
-                    _add(
-                        f"{base} ({clauses})",
-                        [v for pair in parsed for v in (pair[1], pair[0])],
-                    )
+        # 3. Tags ("Category:Value"); each category is its own section
+        def _by_category(raw: Optional[List[str]]) -> Dict[str, List[str]]:
+            grouped: Dict[str, List[str]] = {}
+            for t in raw or []:
+                if ":" in t:
+                    cat, val = t.split(":", 1)
+                    grouped.setdefault(cat, []).append(val)
+            return grouped
 
-        # 4. Statuses — each selected status is its own subquery so ALL mode ANDs them
+        inc_tags = _by_category(tags)
+        exc_tags = _by_category(not_tags)
+        for cat in dict.fromkeys(list(inc_tags) + list(exc_tags)):
+            _section(
+                f"{FILTER_TAG_SECTION_PREFIX}{cat}",
+                "SELECT mst.SourceID FROM MediaSourceTags mst JOIN Tags t ON mst.TagID = t.TagID WHERE t.IsDeleted = 0 AND t.TagCategory = ?",
+                "t.TagName",
+                inc_tags.get(cat),
+                exc_tags.get(cat),
+                base_params=[cat],
+            )
+
+        # 4. Statuses - always "any of": the song is in at least one picked bucket.
         # "deleted" is the only status targeting soft-deleted rows; every other
         # status carries its own "m.IsDeleted = 0" so the outer join can stay tight
         # unless "deleted" is explicitly requested (see include_deleted below).
@@ -987,18 +1028,15 @@ class SongRepository(MediaSourceRepository):
                 "ready_to_finalize": f"m.IsDeleted = 0 AND m.ProcessingStatus != {ProcessingStatus.REVIEWED} AND {NO_BLOCKER_SQL}",
                 "deleted": "m.IsDeleted = 1",
             }
-            for s in statuses:
-                if s in status_map:
-                    subqueries.append(
-                        f"SELECT m.SourceID FROM MediaSources m LEFT JOIN Songs s ON m.SourceID = s.SourceID WHERE {status_map[s]}"
-                    )
+            status_sqs = [
+                f"SELECT m.SourceID FROM MediaSources m LEFT JOIN Songs s ON m.SourceID = s.SourceID WHERE {status_map[s]}"
+                for s in statuses
+                if s in status_map
+            ]
+            if status_sqs:
+                clauses.append("m.SourceID IN (" + " UNION ".join(status_sqs) + ")")
 
-        if not subqueries:
-            id_filter = "1=1"
-        elif mode.upper() == "ANY":
-            id_filter = "m.SourceID IN (" + " UNION ".join(subqueries) + ")"
-        else:  # ALL (default)
-            id_filter = " AND ".join([f"m.SourceID IN ({sq})" for sq in subqueries])
+        id_filter = " AND ".join(clauses) if clauses else "1=1"
 
         if q:
             fmt_q = f"%{q}%"
@@ -1029,12 +1067,17 @@ class SongRepository(MediaSourceRepository):
             id_filter = f"({id_filter}) AND m.SourceID IN ({text_sq})"
             params.extend([fmt_q] * 7)
 
-        live_clause = "AND m.IsActive = 1" if live_only else ""
-        original_clause = (
-            "AND EXISTS (SELECT 1 FROM StagingOrigins so WHERE so.SourceID = m.SourceID)"
-            if has_original
-            else ""
+        # Library: hard checks; both must hold when both are set.
+        live_clause = {True: "AND m.IsActive = 1", False: "AND m.IsActive = 0"}.get(
+            live, ""
         )
+        original_sq = (
+            "EXISTS (SELECT 1 FROM StagingOrigins so WHERE so.SourceID = m.SourceID)"
+        )
+        original_clause = {
+            True: f"AND {original_sq}",
+            False: f"AND NOT {original_sq}",
+        }.get(has_original, "")
         # Normally the join hides soft-deleted rows outright. When "deleted" is
         # one of the requested statuses, loosen it here — the id_filter subqueries
         # above already scope each status (including "deleted") to the right

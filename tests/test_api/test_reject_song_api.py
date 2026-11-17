@@ -183,7 +183,7 @@ class TestDeletedStatusFilter:
         )
         assert reject_resp.status_code == 200, reject_resp.text
 
-        filter_resp = api.get("/api/v1/songs/filter?mode=ALL&statuses=deleted")
+        filter_resp = api.get("/api/v1/songs/filter?statuses=deleted")
         assert filter_resp.status_code == 200, filter_resp.text
 
         returned_ids = {song["id"] for song in filter_resp.json()}

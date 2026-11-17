@@ -31,6 +31,9 @@ from src.engine.config import (
     TAG_CATEGORY_DELIMITER,
     TAG_INPUT_FORMAT,
     DEFAULT_CREDIT_SEPARATORS,
+    FILTER_ALL_OF_SECTIONS,
+    FILTER_LOCKED_MODES,
+    FILTER_TAG_SECTION_PREFIX,
     ID3_FRAMES_PATH,
     get_db_path,
 )
@@ -56,8 +59,11 @@ async def get_filter_values(
     q: str = "",
     service: CatalogService = Depends(_get_service),
 ) -> dict:
-    """Returns all distinct values for the filter sidebar, optionally filtered by search query."""
-    return service.get_filter_values(q=q)
+    """Returns all distinct values for the filter sidebar, optionally filtered by search query.
+    locked_modes lists the sections whose any-of / all-of mode never changes."""
+    values = service.get_filter_values(q=q)
+    values["locked_modes"] = FILTER_LOCKED_MODES
+    return values
 
 
 @router.get("/songs/filter", response_model=List[SongSlimView])
@@ -71,13 +77,33 @@ async def filter_songs(
     publishers: Optional[List[str]] = Query(default=None),
     statuses: Optional[List[str]] = Query(default=None),
     tags: Optional[List[str]] = Query(default=None),
-    live_only: bool = False,
-    has_original: bool = False,
-    mode: str = "ALL",
+    not_artists: Optional[List[str]] = Query(default=None),
+    not_contributors: Optional[List[str]] = Query(default=None),
+    not_years: Optional[List[int]] = Query(default=None),
+    not_decades: Optional[List[int]] = Query(default=None),
+    not_genres: Optional[List[str]] = Query(default=None),
+    not_albums: Optional[List[str]] = Query(default=None),
+    not_publishers: Optional[List[str]] = Query(default=None),
+    not_tags: Optional[List[str]] = Query(default=None),
+    all_of: Optional[List[str]] = Query(default=None),
+    live: Optional[bool] = None,
+    has_original: Optional[bool] = None,
     q: Optional[str] = None,
     service: CatalogService = Depends(_get_service),
 ) -> List[SongSlimView]:
-    """Filter songs by sidebar criteria. Returns slim list-view models."""
+    """Filter songs by sidebar criteria. Returns slim list-view models.
+
+    Sections AND together. Inside a section, values are "any of" unless the
+    section key is in all_of. not_* values are always left out. live /
+    has_original: true = must be, false = must not be, omitted = either."""
+    for key in all_of or []:
+        if key not in FILTER_ALL_OF_SECTIONS and not key.startswith(
+            FILTER_TAG_SECTION_PREFIX
+        ):
+            raise HTTPException(
+                status_code=422,
+                detail=f"'{key}' cannot be switched to all-of.",
+            )
     rows = service.filter_songs_slim(
         artists=artists,
         contributors=contributors,
@@ -88,9 +114,17 @@ async def filter_songs(
         publishers=publishers,
         statuses=statuses,
         tags=tags,
-        live_only=live_only,
+        not_artists=not_artists,
+        not_contributors=not_contributors,
+        not_years=not_years,
+        not_decades=not_decades,
+        not_genres=not_genres,
+        not_albums=not_albums,
+        not_publishers=not_publishers,
+        not_tags=not_tags,
+        all_of=all_of,
+        live=live,
         has_original=has_original,
-        mode=mode,
         q=q,
     )
     return [SongSlimView.from_row(r) for r in rows]

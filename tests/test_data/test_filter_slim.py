@@ -158,8 +158,8 @@ class TestFilterSlimYear:
         ids = {r["SourceID"] for r in rows}
         assert ids == {1}, f"Expected {{1}}, got {ids}"
 
-    def test_filter_by_multiple_years_any_mode(self, repo):
-        rows = repo.filter_slim(years=[1991, 1997], mode="ANY")
+    def test_filter_by_multiple_years_is_any_of(self, repo):
+        rows = repo.filter_slim(years=[1991, 1997])
         ids = {r["SourceID"] for r in rows}
         assert ids == {1, 2}, f"Expected {{1, 2}}, got {ids}"
 
@@ -227,12 +227,19 @@ class TestFilterSlimTags:
         assert rows == []
 
 
-class TestFilterSlimLiveOnly:
-    def test_live_only_false_returns_all_matching(self, repo):
-        # All songs have IsActive=1 in populated_db, so result should be same as without flag
-        all_rows = repo.filter_slim(artists=["Nirvana"])
-        live_rows = repo.filter_slim(artists=["Nirvana"], live_only=True)
-        assert len(all_rows) == len(live_rows)
+class TestFilterSlimLibrary:
+    # populated_db: every song has IsActive=1 and none has a StagingOrigins row.
+    def test_live_true_keeps_live_songs(self, repo):
+        assert len(repo.filter_slim(live=True)) == 9
+
+    def test_live_false_leaves_out_live_songs(self, repo):
+        assert repo.filter_slim(live=False) == []
+
+    def test_has_original_true_needs_an_original(self, repo):
+        assert repo.filter_slim(has_original=True) == []
+
+    def test_has_original_false_keeps_songs_without_one(self, repo):
+        assert len(repo.filter_slim(has_original=False)) == 9
 
 
 # ---------------------------------------------------------------------------
@@ -272,37 +279,104 @@ class TestFilterSlimStatus:
 
 
 # ---------------------------------------------------------------------------
-# filter_slim – mode=ALL (AND) vs mode=ANY (OR)
+# filter_slim – sections AND together; inside a section "any of" unless all_of
 # ---------------------------------------------------------------------------
 
 
-class TestFilterSlimMode:
-    def test_all_mode_two_artists_returns_intersection(self, repo):
-        # Songs with BOTH Nirvana AND Foo Fighters as Performer → none
-        rows = repo.filter_slim(artists=["Nirvana", "Foo Fighters"], mode="ALL")
-        assert rows == [], "Expected no results for AND of two different artists"
+def _ids(rows):
+    return {r["SourceID"] for r in rows}
 
-    def test_any_mode_two_artists_returns_union(self, repo):
-        rows = repo.filter_slim(artists=["Nirvana", "Foo Fighters"], mode="ANY")
-        ids = {r["SourceID"] for r in rows}
-        assert ids == {1, 2}, f"Expected {{1, 2}}, got {ids}"
 
-    def test_all_mode_artist_and_year(self, repo):
-        # Nirvana AND year=1991 → only song 1
-        rows = repo.filter_slim(artists=["Nirvana"], years=[1991], mode="ALL")
-        ids = {r["SourceID"] for r in rows}
-        assert ids == {1}
+class TestFilterSlimSectionModes:
+    def test_two_artists_default_to_any_of(self, repo):
+        rows = repo.filter_slim(artists=["Nirvana", "Foo Fighters"])
+        assert _ids(rows) == {1, 2}
 
-    def test_all_mode_artist_and_wrong_year_returns_empty(self, repo):
-        # Nirvana AND year=2000 → no match
-        rows = repo.filter_slim(artists=["Nirvana"], years=[2000], mode="ALL")
+    def test_two_artists_all_of_needs_both(self, repo):
+        # Song 8 is the only one with Dave Grohl AND Taylor Hawkins as Performer
+        rows = repo.filter_slim(
+            artists=["Dave Grohl", "Taylor Hawkins"], all_of=["artists"]
+        )
+        assert _ids(rows) == {8}
+
+    def test_two_artists_any_of_takes_either(self, repo):
+        rows = repo.filter_slim(artists=["Dave Grohl", "Taylor Hawkins"])
+        assert _ids(rows) == {3, 6, 8}
+
+    def test_two_genres_all_of_needs_both(self, repo):
+        rows = repo.filter_slim(genres=["Grunge", "Alt Rock"], all_of=["genres"])
+        assert _ids(rows) == {9}
+
+    def test_two_genres_any_of_takes_either(self, repo):
+        rows = repo.filter_slim(genres=["Grunge", "Alt Rock"])
+        assert _ids(rows) == {1, 9}
+
+    def test_all_of_on_one_section_leaves_others_any_of(self, repo):
+        rows = repo.filter_slim(
+            genres=["Grunge", "Alt Rock"],
+            artists=["Nirvana", "Foo Fighters"],
+            all_of=["genres"],
+        )
+        assert rows == []  # genre all-of -> {9}; 9 has no performer
+
+    def test_tag_category_all_of(self, repo):
+        assert _ids(repo.filter_slim(tags=["Mood:Energetic", "Mood:Chill"])) == {1}
+        rows = repo.filter_slim(
+            tags=["Mood:Energetic", "Mood:Chill"], all_of=["tag:Mood"]
+        )
         assert rows == []
 
-    def test_any_mode_cross_category(self, repo):
-        # artist=Nirvana OR year=1997 → songs 1 (Nirvana) + 2 (1997)
-        rows = repo.filter_slim(artists=["Nirvana"], years=[1997], mode="ANY")
-        ids = {r["SourceID"] for r in rows}
-        assert ids == {1, 2}
+    def test_different_tag_categories_are_separate_sections(self, repo):
+        rows = repo.filter_slim(tags=["Jezik:English", "Era:90s"])
+        assert rows == []  # 1 has English, 2 has 90s, none has both
+
+    def test_sections_and_together(self, repo):
+        assert _ids(repo.filter_slim(artists=["Nirvana"], years=[1991])) == {1}
+
+    def test_sections_and_together_no_match(self, repo):
+        assert repo.filter_slim(artists=["Nirvana"], years=[2000]) == []
+
+    def test_no_or_across_sections(self, repo):
+        # Nirvana (song 1) and 1997 (song 2) never meet in one song
+        assert repo.filter_slim(artists=["Nirvana"], years=[1997]) == []
+
+    def test_statuses_are_any_of(self, repo):
+        rows = repo.filter_slim(statuses=["done", "not_done"])
+        assert len(rows) == 9
+
+
+class TestFilterSlimExclude:
+    def test_not_artist_leaves_out_their_songs(self, repo):
+        rows = repo.filter_slim(not_artists=["Nirvana"])
+        assert _ids(rows) == {2, 3, 4, 5, 6, 7, 8, 9}
+
+    def test_not_genre_inside_an_included_section(self, repo):
+        rows = repo.filter_slim(genres=["Grunge"], not_genres=["Alt Rock"])
+        assert _ids(rows) == {1}
+
+    def test_not_year_keeps_songs_without_a_year(self, repo):
+        rows = repo.filter_slim(not_years=[1991])
+        assert 1 not in _ids(rows)
+        assert 4 in _ids(rows)  # song 4 has no year
+
+    def test_not_decade(self, repo):
+        rows = repo.filter_slim(not_decades=[1990])
+        assert not _ids(rows) & {1, 2, 5}
+        assert 3 in _ids(rows)
+
+    def test_not_tag(self, repo):
+        rows = repo.filter_slim(not_tags=["Jezik:English"])
+        assert 1 not in _ids(rows)
+        assert len(rows) == 8
+
+    def test_not_contributor_catches_composer_credit(self, repo):
+        # Taylor Hawkins is Performer on 3 and 8, Composer on 6
+        rows = repo.filter_slim(not_contributors=["Taylor Hawkins"])
+        assert not _ids(rows) & {3, 6, 8}
+
+    def test_not_album_and_not_publisher(self, repo):
+        assert 1 not in _ids(repo.filter_slim(not_albums=["Nevermind"]))
+        assert 1 not in _ids(repo.filter_slim(not_publishers=["DGC Records"]))
 
 
 # ---------------------------------------------------------------------------

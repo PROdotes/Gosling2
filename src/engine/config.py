@@ -63,13 +63,26 @@ COMMA_SPLIT_FIELDS = ["composers"]
 ALBUM_DEFAULT_TYPE = "Single"
 
 # Duplicate detection (Part 2A test harness) - deliberately loose per
-# docs/todo/duplicate_detection.md ("nothing is ever auto-decided": the score
+# docs/important/duplicate_detection.md ("nothing is ever auto-decided": the score
 # only orders/surfaces, never acts, so a loose cutoff costs nothing). The
 # other Part 2A tuning constants (offset window, overlap floor, duration
 # floor/prefilter) live beside the algorithm in audio_fingerprint_match.py,
 # not here - this one lives in config because it's shared across the
 # service and router layers rather than internal to the comparison itself.
 DUPLICATE_DETECTION_DEFAULT_THRESHOLD = 0.75
+
+# Song filter sidebar. Every section is "any of" unless listed in the request's
+# all_of. Sections that may switch to "all of" are the multi-valued ones below plus
+# any tag category, named FILTER_TAG_SECTION_PREFIX + category. Locked sections
+# never switch; the sidebar reads FILTER_LOCKED_MODES via /songs/filter-values.
+FILTER_ALL_OF_SECTIONS = ("artists", "contributors", "genres", "albums", "publishers")
+FILTER_TAG_SECTION_PREFIX = "tag:"
+FILTER_LOCKED_MODES = {
+    "years": "any",
+    "decades": "any",
+    "statuses": "any",
+    "library": "all",
+}
 
 # Song defaults
 SONG_DEFAULT_YEAR = 2026
