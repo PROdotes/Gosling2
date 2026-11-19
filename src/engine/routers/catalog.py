@@ -5,6 +5,7 @@ from typing import List, Optional
 from src.models.view_models import (
     SongView,
     SongSlimView,
+    SongFilterResultView,
     DeletedSongView,
     AlbumSlimView,
     AlbumView,
@@ -66,7 +67,7 @@ async def get_filter_values(
     return values
 
 
-@router.get("/songs/filter", response_model=List[SongSlimView])
+@router.get("/songs/filter", response_model=SongFilterResultView)
 async def filter_songs(
     artists: Optional[List[str]] = Query(default=None),
     contributors: Optional[List[str]] = Query(default=None),
@@ -90,8 +91,10 @@ async def filter_songs(
     has_original: Optional[bool] = None,
     q: Optional[str] = None,
     service: CatalogService = Depends(_get_service),
-) -> List[SongSlimView]:
-    """Filter songs by sidebar criteria. Returns slim list-view models.
+) -> SongFilterResultView:
+    """Filter songs by sidebar criteria. Returns the slim list-view models plus
+    hidden: how many songs the search text alone would show that the filters
+    leave out.
 
     Sections AND together. Inside a section, values are "any of" unless the
     section key is in all_of. not_* values are always left out. live /
@@ -104,7 +107,7 @@ async def filter_songs(
                 status_code=422,
                 detail=f"'{key}' cannot be switched to all-of.",
             )
-    rows = service.filter_songs_slim(
+    result = service.filter_songs_slim(
         artists=artists,
         contributors=contributors,
         years=years,
@@ -127,7 +130,10 @@ async def filter_songs(
         has_original=has_original,
         q=q,
     )
-    return [SongSlimView.from_row(r) for r in rows]
+    return SongFilterResultView(
+        songs=[SongSlimView.from_row(r) for r in result["songs"]],
+        hidden=result["hidden"],
+    )
 
 
 @router.get("/songs/search", response_model=List[SongSlimView])

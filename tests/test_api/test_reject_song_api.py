@@ -186,10 +186,10 @@ class TestDeletedStatusFilter:
         filter_resp = api.get("/api/v1/songs/filter?statuses=deleted")
         assert filter_resp.status_code == 200, filter_resp.text
 
-        returned_ids = {song["id"] for song in filter_resp.json()}
+        returned_ids = {song["id"] for song in filter_resp.json()["songs"]}
         assert {1, 2} <= returned_ids
 
-        by_id = {song["id"]: song for song in filter_resp.json()}
+        by_id = {song["id"]: song for song in filter_resp.json()["songs"]}
         assert by_id[2]["source_path"] is None
         assert by_id[1]["source_path"] is not None
 

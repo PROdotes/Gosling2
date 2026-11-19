@@ -360,7 +360,7 @@ Helper to check if an error is a fetch AbortError.
 Fetches all unique values for sidebar filters (Genres, Years, etc).
 
 ### filterSongs(search, q)
-Fetches songs matching the sidebar search. `search` is `FilterSidebarHandler.getState()`: `{ filters, exclude, allOf, live, hasOriginal }`.
+Fetches songs matching the sidebar search. `search` is `FilterSidebarHandler.getState()`: `{ filters, exclude, allOf, live, hasOriginal }`. Resolves to `{ songs, hidden }` (or `ABORTED`).
 
 ---
 

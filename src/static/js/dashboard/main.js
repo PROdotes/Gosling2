@@ -83,8 +83,7 @@ import {
 const elements = {
     searchInput: document.getElementById("searchInput"),
     searchClear: document.getElementById("searchClear"),
-    resultsContainer: document.getElementById("results-container"),
-    detailPanel: document.getElementById("detail-panel"),
+    resultsContainer: document.getElementById("results-container"),    detailPanel: document.getElementById("detail-panel"),
     totalCount: document.getElementById("total-count"),
     totalLabel: document.getElementById("total-label"),
     matchCount: document.getElementById("match-count"),
@@ -195,7 +194,8 @@ const ctx = {
         } else if (state.totalLibraryCount === 0) {
             // Filters active on load — fetch unfiltered total in background
             filterSongs({}, "")
-                .then((items) => {
+                .then((result) => {
+                    const items = result?.songs;
                     if (Array.isArray(items)) {
                         state.totalLibraryCount = items.length;
                         elements.totalCount.textContent = String(items.length);
@@ -441,12 +441,12 @@ async function doSongSearch() {
     // Mirror the active status filters so an edit that moves a song out of the
     // current bucket can tombstone its row (see patchSongRow).
     setActiveStatusFilters(search.filters.statuses || []);
-    const result = filterSongs(search, state.currentQuery);
+    const request = filterSongs(search, state.currentQuery);
     try {
-        const items = await result;
-        if (items === ABORTED) return;
-        setActiveCache("songs", items);
-        renderSongs(ctx, items);
+        const result = await request;
+        if (result === ABORTED) return;
+        setActiveCache("songs", result.songs);
+        renderSongs(ctx, result.songs, result.hidden);
     } catch (err) {
         elements.resultsContainer.innerHTML = renderEmptyState(`Error: ${err.message}`);
     }

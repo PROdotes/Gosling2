@@ -17,6 +17,16 @@ let activeStatusFilters = [];
 // stay rendered (dimmed) until swept, so the list doesn't shift under the user.
 const tombstonedIds = new Set();
 
+// Note shown as the last entry of the list: search matches the filters leave
+// out (server-computed count). Kept here so every re-render (sort, sweep)
+// re-appends it after the rows.
+let hiddenNoteHtml = "";
+
+function buildHiddenNoteHtml(hidden) {
+    if (!(hidden > 0)) return "";
+    return `<div class="song-list-hidden-note"><span><span class="song-list-hidden-count">${Number(hidden)}</span> more hidden by your filters</span></div>`;
+}
+
 // Status predicates, mirroring the SQL in song_repository.filter_slim. Keep in
 // sync with status_map there if the status semantics ever change.
 const STATUS_PREDICATES = {
@@ -253,7 +263,7 @@ function renderSongRows(ctx, songs) {
         .map((song, index) =>
             buildSongRowHtml(song, index, selectedIds, focusId),
         )
-        .join("");
+        .join("") + hiddenNoteHtml;
 
     // Wire sort dropdown
     const sortSelect = document.getElementById("song-sort-select");
@@ -292,8 +302,9 @@ function renderSongRows(ctx, songs) {
 
 }
 
-export function renderSongs(ctx, songs) {
+export function renderSongs(ctx, songs, hidden = 0) {
     ctx.updateResultsSummary(songs.length, "song");
+    hiddenNoteHtml = buildHiddenNoteHtml(hidden);
 
     // Fresh result set — the backend already excludes anything that left the
     // filter, so any prior tombstones are gone for good.
@@ -317,7 +328,9 @@ export function renderSongs(ctx, songs) {
             displayedItems: [],
         });
         if (panel) {
-            panel.innerHTML = `<div class="editor-empty-state">No songs found</div>`;
+            panel.innerHTML =
+                `<div class="editor-empty-state">No songs found</div>` +
+                hiddenNoteHtml;
         }
         return;
     }

@@ -426,6 +426,31 @@
     overflow-x: hidden;
 }
 
+/* Last entry of the song list: search matches the filters hide. A divider
+   label ("end of results, more beyond") right under the rows, so a DJ missing
+   a song sees why without it reading as an error. */
+#songs-workspace .song-list-hidden-note {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    color: var(--text-sec);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+#songs-workspace .song-list-hidden-note::before,
+#songs-workspace .song-list-hidden-note::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--border-strong);
+}
+
+#songs-workspace .song-list-hidden-count {
+    color: var(--text);
+}
+
 /* .song-row base styling lives in base.css (shared list-row primitive). */
 
 /* .row-title / .row-artist / .row-id / .col-info typography

@@ -228,8 +228,8 @@ class CatalogService:
         live: Optional[bool] = None,
         has_original: Optional[bool] = None,
         q: Optional[str] = None,
-    ) -> List[dict]:
-        """Filter songs by sidebar criteria."""
+    ) -> dict:
+        """Filter songs by sidebar criteria. Returns {"songs": rows, "hidden": int}."""
         return self._library_service.filter_songs_slim(
             artists=artists,
             contributors=contributors,

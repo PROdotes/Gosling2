@@ -237,6 +237,15 @@ class SongSlimView(BaseModel):
         )
 
 
+class SongFilterResultView(BaseModel):
+    """GET /songs/filter result. hidden = songs the search text alone would
+    show that the filters leave out (0 when there is no search text or no
+    filter)."""
+
+    songs: List[SongSlimView]
+    hidden: int
+
+
 _REJECTED_PREFIX = "REJECTED"
 
 

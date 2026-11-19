@@ -345,31 +345,55 @@ class LibraryService:
         live: Optional[bool] = None,
         has_original: Optional[bool] = None,
         q: Optional[str] = None,
-    ) -> List[dict]:
-        """Filter songs by sidebar criteria. Returns slim list-view rows."""
-        return self._song_repo.filter_slim(
-            artists=artists,
-            contributors=contributors,
-            years=years,
-            decades=decades,
-            genres=genres,
-            albums=albums,
-            publishers=publishers,
-            statuses=statuses,
-            tags=tags,
-            not_artists=not_artists,
-            not_contributors=not_contributors,
-            not_years=not_years,
-            not_decades=not_decades,
-            not_genres=not_genres,
-            not_albums=not_albums,
-            not_publishers=not_publishers,
-            not_tags=not_tags,
+    ) -> dict:
+        """Filter songs by sidebar criteria.
+
+        Returns {"songs": slim list-view rows, "hidden": int}. hidden counts the
+        songs the search text alone would show that the filters leave out, so
+        the DJ knows the filters are hiding matches. It is only worked out when
+        there is search text and at least one filter; otherwise 0."""
+        values = {
+            "artists": artists,
+            "contributors": contributors,
+            "years": years,
+            "decades": decades,
+            "genres": genres,
+            "albums": albums,
+            "publishers": publishers,
+            "statuses": statuses,
+            "tags": tags,
+            "not_artists": not_artists,
+            "not_contributors": not_contributors,
+            "not_years": not_years,
+            "not_decades": not_decades,
+            "not_genres": not_genres,
+            "not_albums": not_albums,
+            "not_publishers": not_publishers,
+            "not_tags": not_tags,
+        }
+        q_search = normalize_for_search(q) if q else None
+        rows = self._song_repo.filter_slim(
+            **values,
             all_of=all_of,
             live=live,
             has_original=has_original,
-            q=normalize_for_search(q) if q else None,
+            q=q_search,
         )
+        has_filter = (
+            any(values.values()) or live is not None or has_original is not None
+        )
+        hidden = 0
+        if q_search and has_filter:
+            # Same query with only the search text = what plain search shows.
+            # Set difference, not a count subtraction: a "deleted" status
+            # filter can show songs plain search leaves out.
+            shown = {r["SourceID"] for r in rows}
+            hidden = sum(
+                1
+                for r in self._song_repo.filter_slim(q=q_search)
+                if r["SourceID"] not in shown
+            )
+        return {"songs": rows, "hidden": hidden}
 
     def search_songs_slim(self, query: str) -> List[dict]:
         """Slim list-view search. Returns raw dicts for SongSlimView — no hydration."""

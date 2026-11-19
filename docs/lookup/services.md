@@ -241,8 +241,8 @@ Returns groups of song IDs sharing the same MediaName + performer identity set.
 ### get_filter_values(q: str = "") -> dict
 Returns all distinct filter sidebar values. When `q` is non-empty, normalizes it (via `normalize_for_search`) and delegates both forms to the repo for server-side filtering per category.
 
-### filter_songs_slim(artists, contributors, years, decades, genres, albums, publishers, statuses, tags, not_artists, not_contributors, not_years, not_decades, not_genres, not_albums, not_publishers, not_tags, all_of, live, has_original, q) -> List[dict]
-Filter songs by sidebar criteria. Returns slim list-view rows. Passthrough to `SongRepository.filter_slim` (see data.md for the search semantics); `q` is normalized first.
+### filter_songs_slim(artists, contributors, years, decades, genres, albums, publishers, statuses, tags, not_artists, not_contributors, not_years, not_decades, not_genres, not_albums, not_publishers, not_tags, all_of, live, has_original, q) -> dict
+Filter songs by sidebar criteria. Returns `{"songs": slim rows, "hidden": int}`. Calls `SongRepository.filter_slim` (see data.md for the search semantics); `q` is normalized first. When `q` and at least one filter are set, runs `filter_slim(q=...)` alone and counts the songs it returns that are not shown (`hidden`); otherwise `hidden` is 0.
 
 ### search_songs_slim(query: str) -> List[dict]
 Slim list-view search. Returns raw dicts for SongSlimView — no hydration. Query is normalized to diacritic-stripped lowercase before repo access (Phase 3.1).
@@ -277,7 +277,7 @@ Identity of a song whether live or soft-deleted. Passthrough to `LibraryService.
 ### get_all_tags() -> List[Tag]
 ### get_all_roles() -> List[str]
 
-### filter_songs_slim(...) -> List[dict]
+### filter_songs_slim(...) -> dict
 ### get_filter_values(q: str = "") -> dict
 ### get_tag_categories() -> List[str]
 
