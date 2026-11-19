@@ -1,6 +1,6 @@
 # Filter: "N hidden by filters" footer
 
-Status: footer count BUILT 2026-11-19 (uncommitted at time of writing);
+Status: footer count BUILT 2026-11-19 (3c41547);
 hover with the hidden songs (last section) is still an idea.
 
 ## Problem

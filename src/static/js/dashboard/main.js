@@ -83,7 +83,8 @@ import {
 const elements = {
     searchInput: document.getElementById("searchInput"),
     searchClear: document.getElementById("searchClear"),
-    resultsContainer: document.getElementById("results-container"),    detailPanel: document.getElementById("detail-panel"),
+    resultsContainer: document.getElementById("results-container"),
+    detailPanel: document.getElementById("detail-panel"),
     totalCount: document.getElementById("total-count"),
     totalLabel: document.getElementById("total-label"),
     matchCount: document.getElementById("match-count"),
