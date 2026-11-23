@@ -19,8 +19,16 @@ single" action).
 - Mitigation shipped 2026-06-24: the album sub-card meta row in the song editor shows
   `track / song_count`, with the total in bold amber (`--warning`) when a `Single` has >1 song —
   a visual cue to spot accidental merges.
-- Root fix NOT done: add artist to the match key, or stop auto-resurrecting (decide which with the
-  user — both were floated).
+- Ingest path tightened 2026-11-23: `SongAlbumRepository._find_matching_album` previously fell
+  back to Title+Year whenever either side had no `AlbumCredits` (so a song without `TPE2` hijacked
+  an already-credited same-title album with `ReleaseYear IS NULL`, as happened with song 1300 /
+  "Rano je" into album 163). It now requires strict `existing_artists == incoming_artists`
+  (empty matches empty only).
+- Root fix for `AlbumRepository.create_album` NOT done: add artist to the match key, or stop
+  auto-resurrecting (decide which with the user — both were floated). Note: `MultiEditService.multi_mutate`
+  currently expands a multi-song album add into one `AddAlbumItem(id=None)` per song and relies on
+  get-or-create to share one new album row across the selection, so a blind-insert change would
+  need multi-edit adjusted too.
 - 2026-07-31: the auto-resurrect half is NOT album-specific. `song_credit_repository.py:150-165`
   does the same for artist names (wakes the name, its identity, and that identity's primary name,
   silently), and ChangeLog undo hits it from the other direction when restoring a link whose owner

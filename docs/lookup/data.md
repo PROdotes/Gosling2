@@ -214,7 +214,7 @@ Update an ArtistName's DisplayName globally. Affects all songs linked to this na
 
 ### insert_albums(source_id: int, albums: List[SongAlbum], conn: sqlite3.Connection) -> None
 
-Get-or-create `Albums` rows (matched on `AlbumTitle` + `ReleaseYear` + album artist via `AlbumCredits`), then insert `SongAlbums` link rows with track/disc numbers. Also writes `AlbumCredits` for newly created albums. Falls back to Title+Year only when no credits are provided.
+Get-or-create `Albums` rows (matched on `AlbumTitle` + `ReleaseYear` + exact album-artist set via `AlbumCredits`), then insert `SongAlbums` link rows with track/disc numbers. Also writes `AlbumCredits` for newly created albums. Empty artist sets only match other uncredited albums (`[] == []`).
 
 ### get_albums_for_songs(song_ids: List[int], conn: Optional[sqlite3.Connection] = None) -> List[SongAlbum]
 
@@ -227,7 +227,7 @@ Reverse Batch-fetch: Find all song associations (SongAlbum link models) for a se
 
 ### _find_matching_album(cursor, album: SongAlbum) -> int | None
 
-**Internal**: Finds an existing album matching Title+Year+Artist. Queries candidates by title+year, then compares sorted artist sets from `AlbumCredits`. Falls back to title+year if no incoming credits. Returns `AlbumID` or `None`.
+**Internal**: Finds an existing album matching Title+Year+Artist. Queries candidates by title+year, then compares sorted artist sets from `AlbumCredits` strictly (`existing_artists == incoming_artists`, so creditless only matches creditless). Returns `(AlbumID, was_deleted)` or `(None, False)`.
 
 ### _insert_album_credits(cursor, album_id: int, album: SongAlbum) -> None
 

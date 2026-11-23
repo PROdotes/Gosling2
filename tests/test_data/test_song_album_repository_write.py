@@ -59,7 +59,7 @@ class TestInsertAlbums:
         ), f"Expected disc 1, got {result[0].disc_number}"
 
     def test_insert_existing_album_reuses_album_id(self, populated_db):
-        """Insert 'Nevermind'/1991 (already AlbumID=100) onto Song 3 — should reuse, not duplicate."""
+        """Insert 'Nevermind'/1991 by Nirvana (already AlbumID=100) onto Song 3 -- should reuse, not duplicate."""
         repo = SongAlbumRepository(populated_db)
 
         albums = [
@@ -68,6 +68,7 @@ class TestInsertAlbums:
                 release_year=1991,
                 track_number=10,
                 disc_number=1,
+                credits=[AlbumCredit(role_name="Performer", display_name="Nirvana")],
             ),
         ]
 
@@ -198,7 +199,7 @@ class TestInsertAlbums:
         ), f"Expected None release_year, got {result[0].release_year}"
 
     def test_insert_album_case_insensitive_reuses_existing(self, populated_db):
-        """'nevermind'/1991 should match 'Nevermind'/1991 (AlbumID=100), not create a duplicate."""
+        """'nevermind'/1991 by Nirvana should match 'Nevermind'/1991 (AlbumID=100), not create a duplicate."""
         repo = SongAlbumRepository(populated_db)
 
         albums = [
@@ -207,6 +208,7 @@ class TestInsertAlbums:
                 release_year=1991,
                 track_number=12,
                 disc_number=1,
+                credits=[AlbumCredit(role_name="Performer", display_name="Nirvana")],
             ),
         ]
 
@@ -448,7 +450,7 @@ class TestInsertAlbums:
             ), "Expected different AlbumIDs"
 
     def test_no_credits_still_matches_by_title_year_only(self, populated_db):
-        """Albums with no credits should fall back to Title+Year matching (backwards compat)."""
+        """Two creditless albums with same title+year still group into one album ([] == [])."""
         repo = SongAlbumRepository(populated_db)
 
         album1 = [SongAlbum(album_title="Untitled", release_year=2020, track_number=1)]
@@ -467,3 +469,55 @@ class TestInsertAlbums:
             assert (
                 len(rows) == 1
             ), f"Expected 1 'Untitled'/2020 album (reused, no credits), got {len(rows)}"
+
+    def test_creditless_incoming_does_not_match_credited_album(self, populated_db):
+        """An incoming album with no TPE2 must not fold into an existing credited album (e.g. Nevermind/Nirvana).
+        Subsequent creditless tracks with the same title+year should group onto the new uncredited album.
+        """
+        repo = SongAlbumRepository(populated_db)
+
+        track1 = [SongAlbum(album_title="Nevermind", release_year=1991, track_number=1)]
+        track2 = [SongAlbum(album_title="Nevermind", release_year=1991, track_number=2)]
+
+        with repo._get_connection() as conn:
+            repo.insert_albums(3, track1, conn)
+            repo.insert_albums(4, track2, conn)
+            conn.commit()
+
+        albums_3 = repo.get_albums_for_songs([3])
+        albums_4 = repo.get_albums_for_songs([4])
+        assert len(albums_3) == 1
+        assert len(albums_4) == 1
+        assert albums_3[0].album_id != 100, "Must not hijack Nirvana's AlbumID=100"
+        assert (
+            albums_3[0].album_id == albums_4[0].album_id
+        ), "Two creditless tracks should still group into the same new album"
+
+    def test_credited_incoming_does_not_match_creditless_album(self, populated_db):
+        """An incoming album WITH album artist must not hijack an existing uncredited album."""
+        repo = SongAlbumRepository(populated_db)
+
+        uncredited = [
+            SongAlbum(album_title="Untitled", release_year=2020, track_number=1)
+        ]
+        credited = [
+            SongAlbum(
+                album_title="Untitled",
+                release_year=2020,
+                track_number=1,
+                credits=[AlbumCredit(role_name="Performer", display_name="ABBA")],
+            )
+        ]
+
+        with repo._get_connection() as conn:
+            repo.insert_albums(7, uncredited, conn)
+            repo.insert_albums(9, credited, conn)
+            conn.commit()
+
+        albums_7 = repo.get_albums_for_songs([7])
+        albums_9 = repo.get_albums_for_songs([9])
+        assert len(albums_7) == 1
+        assert len(albums_9) == 1
+        assert (
+            albums_7[0].album_id != albums_9[0].album_id
+        ), "Credited album must not fold into an existing uncredited album"

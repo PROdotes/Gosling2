@@ -155,13 +155,6 @@ class SongAlbumRepository(BaseRepository):
 
         incoming_artists = sorted(c.display_name.lower() for c in album.credits)
 
-        # No credits on the incoming album — fall back to Title+Year only
-        if not incoming_artists:
-            logger.debug(
-                f"[SongAlbumRepository] <- _find_matching_album() no incoming credits, reusing AlbumID={rows[0][0]}"
-            )
-            return rows[0][0], bool(rows[0][1])
-
         for row in rows:
             candidate_id = row[0]
             existing_artists = sorted(
@@ -176,12 +169,6 @@ class SongAlbumRepository(BaseRepository):
             if existing_artists == incoming_artists:
                 logger.debug(
                     f"[SongAlbumRepository] <- _find_matching_album() artist match, reusing AlbumID={candidate_id}"
-                )
-                return candidate_id, bool(row[1])
-            # Also match if the existing album has no credits yet
-            if not existing_artists:
-                logger.debug(
-                    f"[SongAlbumRepository] <- _find_matching_album() existing has no credits, reusing AlbumID={candidate_id}"
                 )
                 return candidate_id, bool(row[1])
 

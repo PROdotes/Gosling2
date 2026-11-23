@@ -345,6 +345,7 @@ class TestAlbumReconnection:
                 release_year=1991,
                 track_number=10,
                 disc_number=1,
+                credits=[AlbumCredit(role_name="Performer", display_name="Nirvana")],
             )
         ]
         with repo._get_connection() as conn:
@@ -379,6 +380,7 @@ class TestAlbumReconnection:
                 release_year=1991,
                 track_number=10,
                 disc_number=1,
+                credits=[AlbumCredit(role_name="Performer", display_name="Nirvana")],
             )
         ]
         with repo._get_connection() as conn:

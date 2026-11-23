@@ -11,7 +11,7 @@ from src.data.tag_repository import TagRepository
 from src.data.song_album_repository import SongAlbumRepository
 from src.data.publisher_repository import PublisherRepository
 from src.data.song_credit_repository import SongCreditRepository
-from src.models.domain import Song, Tag, SongAlbum, Publisher, SongCredit
+from src.models.domain import AlbumCredit, Song, Tag, SongAlbum, Publisher, SongCredit
 
 
 class TestInsertFullSong:
@@ -165,7 +165,14 @@ class TestInsertFullSong:
             year=1991,
             tags=[Tag(name="Grunge", category="Genre")],
             albums=[
-                SongAlbum(album_title="Nevermind", release_year=1991, track_number=99)
+                SongAlbum(
+                    album_title="Nevermind",
+                    release_year=1991,
+                    track_number=99,
+                    credits=[
+                        AlbumCredit(role_name="Performer", display_name="Nirvana")
+                    ],
+                )
             ],
         )
 
