@@ -270,3 +270,48 @@ Hit Records"""
         roles = [c.role for c in res.credits]
         assert roles.count("Composer") == 1
         assert roles.count("Lyricist") == 1
+
+    def test_parse_studio_producer_maps_to_producer(self):
+        """Verifies that solo 'Studio Producer' maps to 'Producer'."""
+        raw = (
+            "Credits\n"
+            "Hodam otvorenih o\u010diju\n"
+            "Artist\n\n"
+            "Composition & Lyrics\n"
+            "Borna \u010cop\n"
+            "Composer\n\n"
+            "Production & Engineering\n"
+            "Zvonimir Domazet\n"
+            "Studio Producer\n\n"
+            "Sources\n"
+            "Croatia Records"
+        )
+        res = SpotifyService.parse_credits(
+            raw,
+            reference_title="Hodam otvorenih o\u010diju",
+            known_roles=KNOWN_ROLES,
+        )
+
+        assert res.title_match is True
+        assert [(c.name, c.role) for c in res.credits] == [
+            ("Borna \u010cop", "Composer"),
+            ("Zvonimir Domazet", "Producer"),
+        ]
+        assert res.publishers == ["Croatia Records"]
+
+    def test_parse_studio_producer_bulleted_and_deduplicated(self):
+        """Verifies Studio Producer works in bulleted lines and deduplicates with Producer."""
+        raw = (
+            "Credits\n"
+            "Title\n"
+            "Artist\n\n"
+            "Zvonimir Domazet\n"
+            "Producer \u2022 STUDIO PRODUCER \u2022 Mixing Engineer"
+        )
+        res = SpotifyService.parse_credits(
+            raw, reference_title="Title", known_roles=KNOWN_ROLES
+        )
+
+        assert [(c.name, c.role) for c in res.credits] == [
+            ("Zvonimir Domazet", "Producer"),
+        ]

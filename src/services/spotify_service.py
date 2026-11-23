@@ -61,7 +61,10 @@ class SpotifyService:
         role_keywords = {r.lower() for r in known_roles}
 
         # 5. Fixed expansion rules (e.g. Writer -> [Composer, Lyricist])
-        role_expansions = {"writer": ["Composer", "Lyricist"]}
+        role_expansions = {
+            "writer": ["Composer", "Lyricist"],
+            "studio producer": ["Producer"],
+        }
 
         # Ensure expansions are also treated as role triggers
         role_triggers = role_keywords.union(role_expansions.keys())
