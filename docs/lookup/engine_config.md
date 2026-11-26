@@ -25,7 +25,7 @@ Supported ingestion extensions: `[".mp3", ".wav"]` (WAVs stage as status-3 and c
 `"Genre"`. Related: `TAG_CATEGORY_DELIMITER = "::"`, `TAG_INPUT_FORMAT = "tag:category"`.
 
 ### DEFAULT_CREDIT_SEPARATORS
-Separators for the Artist Splitter: `["&", "feat.", "ft.", " x ", "vs.", ",", ";", "/"]`.
+Separators for the Artist Splitter: `["&", "feat.", "ft.", " x ", " i ", "vs.", ",", ";", "/"]`.
 
 ### COMMA_SPLIT_FIELDS
 Fields whose values are additionally split on ", " during metadata extraction: `["composers"]`.
