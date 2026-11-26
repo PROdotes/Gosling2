@@ -48,6 +48,14 @@ class SongRepository(MediaSourceRepository):
         s.TempoBPM, s.RecordingYear, s.ISRC,
         so.OriginPath
     """
+
+    _SLIM_DISPLAY_ARTIST_SQL = """(
+                SELECT GROUP_CONCAT(an_p.DisplayName, ', ')
+                FROM SongCredits sc_p
+                JOIN ArtistNames an_p ON sc_p.CreditedNameID = an_p.NameID AND an_p.IsDeleted = 0
+                JOIN Roles r_p ON sc_p.RoleID = r_p.RoleID
+                WHERE sc_p.SourceID = m.SourceID AND r_p.RoleName = 'Performer'
+            ) AS DisplayArtist"""
     _JOIN = "FROM MediaSources m JOIN Songs s ON m.SourceID = s.SourceID AND m.TypeID = (SELECT TypeID FROM Types WHERE TypeName = 'Song') AND m.IsDeleted = 0 LEFT JOIN StagingOrigins so ON so.SourceID = m.SourceID"
 
     def __init__(
@@ -310,11 +318,11 @@ class SongRepository(MediaSourceRepository):
         logger.debug(f"[SongRepository] -> search_slim(query='{query}')")
         fmt_q = f"%{query}%"
 
-        query_sql = """
+        query_sql = f"""
             SELECT
                 m.SourceID, m.MediaName, m.SourcePath, m.SourceDuration, m.ProcessingStatus,
                 s.RecordingYear, s.TempoBPM, s.ISRC, m.IsActive,
-                GROUP_CONCAT(DISTINCT an.DisplayName) FILTER (WHERE r.RoleName = 'Performer') AS DisplayArtist,
+                {self._SLIM_DISPLAY_ARTIST_SQL},
                 MIN(t.TagName) FILTER (WHERE t.TagCategory = 'Genre' AND mst.IsPrimary = 1) AS PrimaryGenre,
                 EXISTS (SELECT 1 FROM RecordingPublishers rp WHERE rp.SourceID = m.SourceID) AS has_publisher,
                 EXISTS (SELECT 1 FROM SongAlbums sa WHERE sa.SourceID = m.SourceID) AS has_album,
@@ -384,7 +392,7 @@ class SongRepository(MediaSourceRepository):
             SELECT
                 m.SourceID, m.MediaName, m.SourcePath, m.SourceDuration, m.ProcessingStatus,
                 s.RecordingYear, s.TempoBPM, s.ISRC, m.IsActive,
-                GROUP_CONCAT(DISTINCT an.DisplayName) FILTER (WHERE r.RoleName = 'Performer') AS DisplayArtist,
+                {self._SLIM_DISPLAY_ARTIST_SQL},
                 MIN(t.TagName) FILTER (WHERE t.TagCategory = 'Genre' AND mst.IsPrimary = 1) AS PrimaryGenre,
                 EXISTS (SELECT 1 FROM RecordingPublishers rp WHERE rp.SourceID = m.SourceID) AS has_publisher,
                 EXISTS (SELECT 1 FROM SongAlbums sa WHERE sa.SourceID = m.SourceID) AS has_album,
@@ -427,7 +435,7 @@ class SongRepository(MediaSourceRepository):
             SELECT
                 m.SourceID, m.MediaName, m.SourcePath, m.SourceDuration, m.ProcessingStatus,
                 s.RecordingYear, s.TempoBPM, s.ISRC, m.IsActive,
-                GROUP_CONCAT(DISTINCT an.DisplayName) FILTER (WHERE r.RoleName = 'Performer') AS DisplayArtist,
+                {self._SLIM_DISPLAY_ARTIST_SQL},
                 MIN(t.TagName) FILTER (WHERE t.TagCategory = 'Genre' AND mst.IsPrimary = 1) AS PrimaryGenre,
                 EXISTS (SELECT 1 FROM RecordingPublishers rp WHERE rp.SourceID = m.SourceID) AS has_publisher,
                 EXISTS (SELECT 1 FROM SongAlbums sa WHERE sa.SourceID = m.SourceID) AS has_album,
@@ -1088,7 +1096,7 @@ class SongRepository(MediaSourceRepository):
             SELECT
                 m.SourceID, m.MediaName, m.SourcePath, m.SourceDuration, m.ProcessingStatus,
                 s.RecordingYear, s.TempoBPM, s.ISRC, m.IsActive, m.IsDeleted,
-                GROUP_CONCAT(DISTINCT an.DisplayName) FILTER (WHERE r.RoleName = 'Performer') AS DisplayArtist,
+                {self._SLIM_DISPLAY_ARTIST_SQL},
                 MIN(t.TagName) FILTER (WHERE t.TagCategory = 'Genre' AND mst.IsPrimary = 1) AS PrimaryGenre,
                 EXISTS (SELECT 1 FROM RecordingPublishers rp WHERE rp.SourceID = m.SourceID) AS has_publisher,
                 EXISTS (SELECT 1 FROM SongAlbums sa WHERE sa.SourceID = m.SourceID) AS has_album,

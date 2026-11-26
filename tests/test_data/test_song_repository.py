@@ -326,6 +326,25 @@ class TestSearchSlim:
         assert len(rows) == 1, f"Expected 1 row, got {len(rows)}"
         assert "PrimaryGenre" in rows[0], "Row missing 'PrimaryGenre' field"
 
+    def test_multiple_performers_joined_with_comma_space(self, populated_db):
+        """All slim song queries join multiple performers with ', '."""
+        repo = SongRepository(populated_db)
+        # Song 8 ("Joint Venture") has performers Dave Grohl + Taylor Hawkins
+        for rows in (
+            repo.search_slim("Joint Venture"),
+            repo.search_slim_by_ids([8]),
+            repo.search_slim_by_identity_ids([1]),
+            repo.filter_slim(q="Joint Venture"),
+        ):
+            song8 = next(r for r in rows if r["SourceID"] == 8)
+            artist = song8["DisplayArtist"]
+            assert artist is not None
+            parts = artist.split(", ")
+            assert sorted(parts) == [
+                "Dave Grohl",
+                "Taylor Hawkins",
+            ], f"Expected comma-space joined performers, got {artist!r}"
+
 
 class TestSearchSlimByIds:
     """SongRepository.search_slim_by_ids contracts."""

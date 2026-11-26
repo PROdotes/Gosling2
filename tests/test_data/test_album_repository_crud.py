@@ -130,3 +130,50 @@ class TestUpdateAlbum:
         assert (
             after.release_year == before.release_year
         ), f"Album 200 year should not change, got {after.release_year}"
+
+
+class TestAlbumSlimDisplayArtist:
+    def test_multiple_performers_joined_with_comma_space(self, populated_db):
+        """search_slim and get_slim_by_ids join multiple performers with ', ' without duplicates."""
+        repo = AlbumRepository(populated_db)
+        # Album 100 ("Nevermind") already has 2 publishers (DGC, Sub Pop) and Nirvana (NameID=20).
+        # Adding a second performer (NameID=30, Foo Fighters) verifies both ', ' separation
+        # and no Cartesian duplication across publishers.
+        with repo._get_connection() as conn:
+            conn.execute(
+                "INSERT INTO AlbumCredits (AlbumID, CreditedNameID, RoleID) "
+                "VALUES (100, 30, (SELECT RoleID FROM Roles WHERE RoleName = 'Performer'))"
+            )
+            conn.commit()
+
+        for rows in (repo.search_slim("Nevermind"), repo.get_slim_by_ids([100])):
+            assert len(rows) == 1
+            artist = rows[0]["DisplayArtist"]
+            assert artist is not None
+            parts = artist.split(", ")
+            assert sorted(parts) == ["Foo Fighters", "Nirvana"], f"Got {artist!r}"
+
+    def test_performer_name_with_comma_not_mangled(self, populated_db):
+        """A performer DisplayName containing a comma must not get double spaces."""
+        repo = AlbumRepository(populated_db)
+        with repo._get_connection() as conn:
+            conn.execute(
+                "INSERT INTO Identities (IdentityID, IdentityType) VALUES (900, 'person')"
+            )
+            conn.execute(
+                "INSERT INTO ArtistNames (NameID, OwnerIdentityID, DisplayName, DisplayName_Search, IsPrimaryName) "
+                "VALUES (900, 900, 'Tyler, The Creator', 'tyler, the creator', 1)"
+            )
+            conn.execute(
+                "INSERT INTO AlbumCredits (AlbumID, CreditedNameID, RoleID) "
+                "VALUES (200, 900, (SELECT RoleID FROM Roles WHERE RoleName = 'Performer'))"
+            )
+            conn.commit()
+
+        rows = repo.get_slim_by_ids([200])
+        assert len(rows) == 1
+        artist = rows[0]["DisplayArtist"]
+        assert "Tyler, The Creator" in artist, f"Got {artist!r}"
+        assert "Tyler,  The Creator" not in artist, f"Double-spaced comma in {artist!r}"
+        assert "Foo Fighters" in artist, f"Got {artist!r}"
+        assert ", " in artist, f"Expected ', ' separator, got {artist!r}"

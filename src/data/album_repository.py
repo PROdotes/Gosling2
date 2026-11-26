@@ -14,13 +14,16 @@ class AlbumRepository(BaseRepository):
     _SLIM_SELECT_JOINS = """
         SELECT
             a.AlbumID, a.AlbumTitle, a.AlbumType, a.ReleaseYear,
-            GROUP_CONCAT(DISTINCT an.DisplayName) FILTER (WHERE r.RoleName = 'Performer') AS DisplayArtist,
+            (
+                SELECT GROUP_CONCAT(an.DisplayName, ', ')
+                FROM AlbumCredits ac
+                JOIN ArtistNames an ON ac.CreditedNameID = an.NameID AND an.IsDeleted = 0
+                JOIN Roles r ON ac.RoleID = r.RoleID
+                WHERE ac.AlbumID = a.AlbumID AND r.RoleName = 'Performer'
+            ) AS DisplayArtist,
             MIN(p.PublisherName) AS DisplayPublisher,
             (SELECT COUNT(*) FROM SongAlbums sa JOIN MediaSources ms ON sa.SourceID = ms.SourceID WHERE sa.AlbumID = a.AlbumID AND ms.IsDeleted = 0) AS SongCount
         FROM Albums a
-        LEFT JOIN AlbumCredits ac ON a.AlbumID = ac.AlbumID
-        LEFT JOIN ArtistNames an ON ac.CreditedNameID = an.NameID AND an.IsDeleted = 0
-        LEFT JOIN Roles r ON ac.RoleID = r.RoleID
         LEFT JOIN AlbumPublishers ap ON a.AlbumID = ap.AlbumID
         LEFT JOIN Publishers p ON ap.PublisherID = p.PublisherID AND p.IsDeleted = 0
     """
