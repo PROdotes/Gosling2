@@ -388,6 +388,7 @@ const ctx = {
                 searchEngines: state.searchEngines,
                 defaultSearchEngine: state.settings.default_search_engine,
             });
+            updateSyncLed(state.activeSong.id, state.activeSongDiff);
         }
     },
     switchMode,
@@ -870,14 +871,7 @@ async function openSelectedResult(index) {
                 remove: { type: "credit", id: creditId },
                 separators: state.validationRules?.credit_separators || [],
                 onConfirm: async () => {
-                    const fresh = await getCatalogSong(songId);
-                    state.activeSong = fresh;
-                    state.chipHandles?.updateField(role, fresh);
-                    wireDriftIndicators(state.activeSongDiff);
-                    renderActionSidebar(fresh, {
-                        searchEngines: state.searchEngines,
-                        defaultSearchEngine: state.settings?.default_search_engine,
-                    });
+                    await ctx.refreshActiveSongV2(songId);
                 },
             });
         };
@@ -893,14 +887,7 @@ async function openSelectedResult(index) {
                 remove: { type: "publisher", id: publisherId },
                 separators: state.validationRules?.credit_separators || [],
                 onConfirm: async () => {
-                    const fresh = await getCatalogSong(songId);
-                    state.activeSong = fresh;
-                    state.chipHandles?.updateField("publisher", fresh);
-                    wireDriftIndicators(state.activeSongDiff);
-                    renderActionSidebar(fresh, {
-                        searchEngines: state.searchEngines,
-                        defaultSearchEngine: state.settings?.default_search_engine,
-                    });
+                    await ctx.refreshActiveSongV2(songId);
                 },
             });
         };

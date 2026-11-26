@@ -13,6 +13,7 @@
  */
 
 import { splitterConfirm, splitterPreview, splitterTokenize } from "../api.js";
+import { notifyMutateWarnings } from "../renderers/song_editor.js";
 import { escapeHtml, wasMousedownInside } from "./utils.js";
 import { createModalLifecycle } from "./modal_lifecycle.js";
 
@@ -149,13 +150,14 @@ confirmBtn.addEventListener("click", async () => {
     if (!_config) return;
     confirmBtn.disabled = true;
     try {
-        await splitterConfirm(
+        const result = await splitterConfirm(
             _config.songId,
             _tokens,
             _config.target,
             _config.classification ?? null,
             _config.remove,
         );
+        notifyMutateWarnings(result);
         const onConfirm = _config.onConfirm;
         closeSplitterModal();
         await onConfirm();
