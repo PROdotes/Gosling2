@@ -49,6 +49,32 @@ def compute_review_blockers(
     return blockers
 
 
+def compute_album_missing_fields(
+    title: Optional[str],
+    release_year: Optional[int],
+    album_type: Optional[str],
+    display_artist: Optional[str],
+    display_publisher: Optional[str],
+) -> list[dict]:
+    """
+    Single source of truth for album completeness pills.
+    Mirrors compute_review_blockers() abbreviations so Songs and Albums share
+    one visual vocabulary.
+    """
+    missing = []
+    if not title:
+        missing.append({"name": "title", "pill": "TTL"})
+    if not display_artist:
+        missing.append({"name": "artist", "pill": "ART"})
+    if not release_year:
+        missing.append({"name": "year", "pill": "YR"})
+    if not display_publisher:
+        missing.append({"name": "publisher", "pill": "PUB"})
+    if not album_type:
+        missing.append({"name": "type", "pill": "TYP"})
+    return missing
+
+
 PROCESSING_STATUS_MAP: Dict[int, Tuple[str, str]] = {
     ProcessingStatus.REVIEWED: ("Reviewed", "success"),
     ProcessingStatus.NEEDS_REVIEW: ("Needs Review", "warning"),
@@ -520,6 +546,24 @@ class AlbumSlimView(BaseModel):
     def can_delete(self) -> bool:
         """True if no songs are linked to this album."""
         return self.song_count == 0
+
+    @computed_field
+    @property
+    def missing_fields(self) -> list[dict]:
+        """Missing metadata pills, mirroring SongSlimView.review_blockers."""
+        return compute_album_missing_fields(
+            title=self.title,
+            release_year=self.release_year,
+            album_type=self.album_type,
+            display_artist=self.display_artist,
+            display_publisher=self.display_publisher,
+        )
+
+    @computed_field
+    @property
+    def is_suspect_single(self) -> bool:
+        """True when a Single has more than one song (likely mistyped or merged)."""
+        return self.album_type == "Single" and self.song_count > 1
 
     @classmethod
     def from_row(cls, row: dict) -> "AlbumSlimView":

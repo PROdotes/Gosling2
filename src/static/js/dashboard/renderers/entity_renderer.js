@@ -22,23 +22,37 @@ import { renderStatus } from "../components/utils.js";
 export function renderEntityList(ctx, items, {
     entityType,
     listTitle,
+    titleText = null,
     emptyMessage,
     renderRow,
     getUnlinkedCount,
+    unlinkedItems = null,
     deleteAction,
+    controlsHtml = "",
 }) {
     ctx.setState({ selectedIndex: -1, displayedItems: items });
     ctx.updateResultsSummary(items.length, entityType);
 
     const listTitleEl = document.getElementById("entity-list-title");
-    if (listTitleEl) listTitleEl.textContent = `${listTitle} (${items.length})`;
+    if (listTitleEl) {
+        listTitleEl.textContent = titleText ?? `${listTitle} (${items.length})`;
+    }
+
+    const controlsSlot = document.getElementById("entity-list-controls");
+    if (controlsSlot) {
+        controlsSlot.innerHTML = controlsHtml || "";
+    }
 
     const actionsSlot = document.getElementById("entity-list-actions");
-    if (actionsSlot && getUnlinkedCount && deleteAction) {
-        const unlinkedCount = getUnlinkedCount(items);
-        actionsSlot.innerHTML = unlinkedCount > 0
-            ? `<button type="button" class="btn danger small" data-action="${deleteAction}">Delete ${unlinkedCount} unlinked</button>`
-            : "";
+    if (actionsSlot) {
+        if (getUnlinkedCount && deleteAction) {
+            const unlinkedCount = getUnlinkedCount(unlinkedItems ?? items);
+            actionsSlot.innerHTML = unlinkedCount > 0
+                ? `<button type="button" class="btn danger small" data-action="${deleteAction}">Delete ${unlinkedCount} unlinked</button>`
+                : "";
+        } else {
+            actionsSlot.innerHTML = "";
+        }
     }
 
     if (!items.length) {

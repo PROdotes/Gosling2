@@ -1275,6 +1275,36 @@ class TestAlbumSlimViewFromRow:
 
         assert view.song_count == 0, f"Expected 0, got {view.song_count}"
 
+    def test_missing_fields_empty_when_complete(self):
+        """A complete album has no missing_fields pills."""
+        view = AlbumSlimView.from_row(self._make_row(AlbumType="Album"))
+        assert view.missing_fields == [], f"Expected [], got {view.missing_fields}"
+
+    def test_missing_fields_flags_gaps(self):
+        """Missing artist, year, publisher, and type produce standard pill codes."""
+        view = AlbumSlimView.from_row(
+            self._make_row(
+                AlbumType=None,
+                ReleaseYear=None,
+                DisplayArtist=None,
+                DisplayPublisher=None,
+            )
+        )
+        pills = [m["pill"] for m in view.missing_fields]
+        assert pills == ["ART", "YR", "PUB", "TYP"], f"Got {pills}"
+
+    def test_is_suspect_single(self):
+        """Single with >1 song is flagged; 1-song Single and multi-song Album are not."""
+        assert AlbumSlimView.from_row(
+            self._make_row(AlbumType="Single", SongCount=2)
+        ).is_suspect_single
+        assert not AlbumSlimView.from_row(
+            self._make_row(AlbumType="Single", SongCount=1)
+        ).is_suspect_single
+        assert not AlbumSlimView.from_row(
+            self._make_row(AlbumType="Album", SongCount=10)
+        ).is_suspect_single
+
 
 # ===========================================================================
 # Phase 4: Computed Display Fields
