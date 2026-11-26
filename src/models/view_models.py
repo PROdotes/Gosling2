@@ -396,6 +396,11 @@ class SongView(BaseModel):
         if self.processing_status == ProcessingStatus.REVIEWED and self.is_in_staging:
             actions.append("move_to_library")
             actions.append("unreview")
+        elif (
+            self.processing_status == ProcessingStatus.REVIEWED
+            and self.needs_organization
+        ):
+            actions.append("refile")
         return actions
 
     @classmethod

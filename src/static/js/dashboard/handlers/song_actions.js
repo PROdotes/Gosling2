@@ -45,6 +45,7 @@ import { tombstoneRow } from "../renderers/songs.js";
 import {
     notifyMutateWarnings,
     renderDeletedSongView,
+    wireDriftIndicators,
 } from "../renderers/song_editor.js";
 
 /**
@@ -686,6 +687,7 @@ export class SongActionsHandler {
                 const diff = fileData?.diff || {};
                 this.ctx.getState().activeSongDiff = diff;
                 this.ctx.getState().activeSongRawTags = fileData?.raw_tags || {};
+                wireDriftIndicators(diff);
                 updateSyncLed(id, diff);
             }
         } catch (err) {

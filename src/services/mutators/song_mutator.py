@@ -16,7 +16,9 @@ class SongMutator:
         if action != "update":
             raise ValueError(f"SongMutator does not support action '{action}'")
 
-        fields = item.model_dump(exclude={"type", "id"}, exclude_unset=True)
+        fields = item.model_dump(
+            exclude={"type", "id", "move_to_library"}, exclude_unset=True
+        )
         if not fields:
             return
 

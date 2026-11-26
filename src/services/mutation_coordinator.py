@@ -108,6 +108,7 @@ class MutationCoordinator:
         try:
             with self._conn_factory.write_connection("ui") as conn:
                 touched_song_ids: set[int] = set()
+                explicit_move_ids: set[int] = set()
 
                 for item in body.delete or []:
                     if isinstance(item, DeleteOriginalFileItem):
@@ -142,6 +143,8 @@ class MutationCoordinator:
                 for item in body.update or []:
                     self._route(item, "update", conn)
                     self._collect_touched(item, touched_song_ids)
+                    if isinstance(item, UpdateSongItem) and item.move_to_library:
+                        explicit_move_ids.add(item.id)
 
                 for item in body.merge or []:
                     self._route(item, "merge", conn)
@@ -153,7 +156,9 @@ class MutationCoordinator:
                     songs.append(post)
                     warnings += self._filing.write_id3_if_needed(post, self._id3_writer)
                     copy_warnings, new_path = self._filing.copy_if_needed(
-                        post, Path(settings.library_root)
+                        post,
+                        Path(settings.library_root),
+                        force=song_id in explicit_move_ids,
                     )
                     warnings += copy_warnings
                     if new_path:
@@ -186,7 +191,7 @@ class MutationCoordinator:
             for old_path, new_path in copied_files:
                 old = Path(old_path)
                 new = Path(new_path)
-                if old.exists() and old.resolve() != new.resolve():
+                if old.exists() and new.exists() and not is_same_file(old, new):
                     try:
                         old.unlink()
                         logger.debug(
@@ -200,9 +205,9 @@ class MutationCoordinator:
             return {"songs": [s.model_dump() for s in songs], "warnings": warnings}
 
         except Exception:
-            for _, new_path in copied_files:
+            for old_path, new_path in copied_files:
                 new = Path(new_path)
-                if new.exists():
+                if new.exists() and not is_same_file(Path(old_path), new):
                     new.unlink()
                     logger.debug(
                         f"[MutationCoordinator] Deleted copy after rollback: {new}"

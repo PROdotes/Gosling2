@@ -1010,9 +1010,15 @@ export function renderActionSidebar(
         organizeBtn = `<button class="sidebar-btn organize${blocked ? " blocked" : ""}"
             data-action="mark-reviewed" data-id="${song.id}"
             ${blocked ? 'disabled title="Missing required fields"' : ""}>Mark as Done</button>`;
-    } else if (actions.includes("move_to_library") || actions.includes("unreview")) {
+    } else if (
+        actions.includes("move_to_library") ||
+        actions.includes("refile") ||
+        actions.includes("unreview")
+    ) {
         if (actions.includes("move_to_library")) {
             organizeBtn = `<button class="sidebar-btn organize" data-action="move-to-library" data-id="${song.id}" title="Move the file into the library folder">Move to Library</button>`;
+        } else if (actions.includes("refile")) {
+            organizeBtn = `<button class="sidebar-btn organize" data-action="move-to-library" data-id="${song.id}" title="Rename or move file to match expected library path">Rename / Move File</button>`;
         }
         if (actions.includes("unreview")) {
             unreviewBtn = `<button class="sidebar-btn" data-action="unreview-song" data-id="${song.id}" title="Put this song back in the Needs Review list">Back to Review</button>`;
@@ -1020,8 +1026,8 @@ export function renderActionSidebar(
     }
 
     const targetPath =
-        song.organized_path_preview
-            ? `<div class="sidebar-path">→ ${escapeHtml(song.organized_path_preview)}</div>`
+        song.needs_organization && song.projected_path
+            ? `<div class="sidebar-path" title="Current: ${escapeHtml(song.source_path || "")}">&#8594; ${escapeHtml(song.projected_path)}</div>`
             : "";
 
     // ── Web search split button ────────────────────────────────────────────────

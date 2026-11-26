@@ -416,6 +416,28 @@ class TestSongViewFromDomain:
         view = SongView.from_domain(self._make_song(tags=[]))
         assert view.tags == [], f"Expected tags=[], got {view.tags}"
 
+    def test_available_actions_refile_when_reviewed_and_path_drifted(self):
+        """Already-filed reviewed song whose source_path != projected_path exposes 'refile'."""
+        song = self._make_song(
+            processing_status=0,
+            source_path="/library/Old Name.mp3",
+            projected_path="/library/New Name.mp3",
+        )
+        view = SongView.from_domain(song)
+        assert view.needs_organization is True
+        assert view.available_actions == ["refile"]
+
+    def test_available_actions_empty_when_reviewed_and_path_matches(self):
+        """Already-filed reviewed song at its projected path has no organize action."""
+        song = self._make_song(
+            processing_status=0,
+            source_path="/library/Same Name.mp3",
+            projected_path="/library/Same Name.mp3",
+        )
+        view = SongView.from_domain(song)
+        assert view.needs_organization is False
+        assert view.available_actions == []
+
 
 # ===========================================================================
 # SongView.review_blockers

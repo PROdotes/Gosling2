@@ -239,14 +239,14 @@ class FilingService:
         return []
 
     def copy_if_needed(
-        self, song: Song, library_root: Path
+        self, song: Song, library_root: Path, force: bool = False
     ) -> tuple[list[dict], str | None]:
-        """Copy song to library if AUTO_MOVE_ON_APPROVE is enabled and song is reviewed.
+        """Copy song to library if AUTO_MOVE_ON_APPROVE is enabled (or force=True) and song is reviewed.
         Returns (warnings, new_path). Does NOT delete the source — caller handles that after DB commit.
         """
         from src.engine.config import ProcessingStatus
 
-        if not settings.auto_move_on_approve:
+        if not force and not settings.auto_move_on_approve:
             return [], None
         if song.processing_status != ProcessingStatus.REVIEWED:
             return [], None

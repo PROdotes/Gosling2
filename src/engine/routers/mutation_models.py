@@ -162,6 +162,7 @@ class UpdateSongItem(BaseModel):
     processing_status: Optional[int] = None
     source_path: Optional[str] = None
     notes: Optional[str] = None
+    move_to_library: Optional[bool] = None
 
     @field_validator("media_name")
     @classmethod
