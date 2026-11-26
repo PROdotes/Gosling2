@@ -103,6 +103,23 @@ describe("handle() two-step delete — first click (no API)", () => {
         expect(btn.textContent).toBe("Confirm Delete?");
         // No API was called — nothing to assert on, but handler must not throw
     });
+
+    test("first click on album-track remove-album arms confirming state without calling API", async () => {
+        const handler = makeHandler();
+
+        const btn = document.createElement("button");
+        btn.dataset.action = "remove-album";
+        btn.dataset.confirmUnlink = "true";
+        btn.dataset.songId = "7";
+        btn.dataset.albumId = "99";
+        btn.textContent = "x";
+        document.body.appendChild(btn);
+
+        await handler.handle(makeEvent(btn));
+
+        expect(btn.classList.contains("confirming")).toBe(true);
+        expect(btn.textContent).toBe("Unlink?");
+    });
 });
 
 describe("handle() toggle-active disabled guard (no API)", () => {

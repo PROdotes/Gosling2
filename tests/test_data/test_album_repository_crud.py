@@ -177,3 +177,43 @@ class TestAlbumSlimDisplayArtist:
         assert "Tyler,  The Creator" not in artist, f"Double-spaced comma in {artist!r}"
         assert "Foo Fighters" in artist, f"Got {artist!r}"
         assert ", " in artist, f"Expected ', ' separator, got {artist!r}"
+
+
+class TestAlbumSlimExpectedTrackCount:
+    def test_expected_track_count_reflects_gaps_and_multi_disc(self, populated_db):
+        """search_slim and get_slim_by_ids compute ExpectedTrackCount per disc without N+1."""
+        repo = AlbumRepository(populated_db)
+        with repo._get_connection() as conn:
+            # Create a fresh album with 2 tracks on Disc 1 (numbered 1 and 5 -> expected 5)
+            # and 1 track on Disc 2 (numbered 3 -> expected 3) => SongCount=3, ExpectedTrackCount=8
+            album_id = repo.create_album(
+                "Gap Test Album", "Album", 2024, conn, title_search="gap test album"
+            )
+            conn.execute(
+                "INSERT INTO SongAlbums (SourceID, AlbumID, TrackNumber, DiscNumber) VALUES (1, ?, 1, 1)",
+                (album_id,),
+            )
+            conn.execute(
+                "INSERT INTO SongAlbums (SourceID, AlbumID, TrackNumber, DiscNumber) VALUES (2, ?, 5, 1)",
+                (album_id,),
+            )
+            conn.execute(
+                "INSERT INTO SongAlbums (SourceID, AlbumID, TrackNumber, DiscNumber) VALUES (3, ?, 3, 2)",
+                (album_id,),
+            )
+            # Also an empty album -> SongCount=0, ExpectedTrackCount=0
+            empty_id = repo.create_album(
+                "Empty Gap Album", "Album", 2024, conn, title_search="empty gap album"
+            )
+            conn.commit()
+
+        rows = {r["AlbumID"]: r for r in repo.get_slim_by_ids([album_id, empty_id])}
+        assert rows[album_id]["SongCount"] == 3
+        assert rows[album_id]["ExpectedTrackCount"] == 8
+        assert rows[empty_id]["SongCount"] == 0
+        assert rows[empty_id]["ExpectedTrackCount"] == 0
+
+        search_rows = repo.search_slim("gap test album")
+        assert len(search_rows) == 1
+        assert search_rows[0]["SongCount"] == 3
+        assert search_rows[0]["ExpectedTrackCount"] == 8

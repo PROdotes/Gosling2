@@ -12,3 +12,11 @@ export const REJECT_REASONS = Object.freeze([
     Object.freeze({ value: "DUPLICATE", label: "Duplicate" }),
     Object.freeze({ value: "AI GENERATED", label: "AI Generated" }),
 ]);
+
+export const ALBUM_TYPES = Object.freeze([
+    "Album",
+    "EP",
+    "Single",
+    "Compilation",
+    "Anthology",
+]);

@@ -46,10 +46,22 @@ class SongAlbumRepository(BaseRepository):
             logger.debug(f"[SongAlbumRepository] Found {len(rows)} album associations.")
             return [self._row_to_song_album(row) for row in rows]
 
+    _REVERSE_QUERY = """
+        SELECT sa.SourceID, sa.AlbumID, sa.TrackNumber, sa.DiscNumber, sa.IsPrimary,
+               a.AlbumTitle, a.AlbumType, a.ReleaseYear,
+               (SELECT COUNT(*) FROM SongAlbums sac
+                JOIN MediaSources ms ON sac.SourceID = ms.SourceID
+                WHERE sac.AlbumID = sa.AlbumID AND ms.IsDeleted = 0) AS SongCount
+        FROM SongAlbums sa
+        JOIN Albums a ON sa.AlbumID = a.AlbumID
+        WHERE sa.AlbumID IN ({placeholders})
+        ORDER BY sa.DiscNumber IS NULL, sa.DiscNumber, sa.TrackNumber IS NULL, sa.TrackNumber, sa.SourceID
+    """
+
     def get_albums_for_songs_reverse(
         self, album_ids: List[int], conn: Optional[sqlite3.Connection] = None
     ) -> List[SongAlbum]:
-        """Reverse Batch-fetch: Find all song associations for a set of albums."""
+        """Reverse Batch-fetch: Find all song associations for a set of albums, ordered by disc/track."""
         if not album_ids:
             return []
 
@@ -57,11 +69,7 @@ class SongAlbumRepository(BaseRepository):
             f"[SongAlbumRepository] Batch-fetching songs for {len(album_ids)} albums."
         )
         placeholders = ",".join(["?" for _ in album_ids])
-        # We reuse the same base query but filter by AlbumID instead of SourceID
-        query = self._QUERY.replace(
-            "sa.SourceID IN ({placeholders})", f"sa.AlbumID IN ({placeholders})"
-        )
-        query = query.format(placeholders=placeholders)
+        query = self._REVERSE_QUERY.format(placeholders=placeholders)
 
         if conn:
             conn.row_factory = sqlite3.Row

@@ -21,6 +21,9 @@ Enum for song review state.
 ### REJECT_REASONS
 The reject reasons as `[{ value, label }]`: `value` is stored (`REJECTED: {value}` in notes), `label` is button text. Single source for the sidebar reject strip, the listen modal's Remove menu, and the deleted-song reason toggle.
 
+### ALBUM_TYPES
+Ordered list of standard album release types (`Album`, `EP`, `Single`, `Compilation`, `Anthology`) shared by the song editor's album sub-cards and the Album V2 editor.
+
 ---
 
 ## Logic Utils

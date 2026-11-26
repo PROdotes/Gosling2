@@ -22,10 +22,29 @@ class AlbumRepository(BaseRepository):
                 WHERE ac.AlbumID = a.AlbumID AND r.RoleName = 'Performer'
             ) AS DisplayArtist,
             MIN(p.PublisherName) AS DisplayPublisher,
-            (SELECT COUNT(*) FROM SongAlbums sa JOIN MediaSources ms ON sa.SourceID = ms.SourceID WHERE sa.AlbumID = a.AlbumID AND ms.IsDeleted = 0) AS SongCount
+            COALESCE(ts.SongCount, 0) AS SongCount,
+            COALESCE(ts.ExpectedTrackCount, 0) AS ExpectedTrackCount
         FROM Albums a
         LEFT JOIN AlbumPublishers ap ON a.AlbumID = ap.AlbumID
         LEFT JOIN Publishers p ON ap.PublisherID = p.PublisherID AND p.IsDeleted = 0
+        LEFT JOIN (
+            SELECT
+                AlbumID,
+                SUM(DiscSongs) AS SongCount,
+                SUM(CASE WHEN MaxTrack > DiscSongs THEN MaxTrack ELSE DiscSongs END) AS ExpectedTrackCount
+            FROM (
+                SELECT
+                    sa.AlbumID,
+                    CASE WHEN sa.DiscNumber > 0 THEN sa.DiscNumber ELSE 0 END AS DiscKey,
+                    COUNT(*) AS DiscSongs,
+                    MAX(CASE WHEN sa.TrackNumber > 0 THEN sa.TrackNumber ELSE 0 END) AS MaxTrack
+                FROM SongAlbums sa
+                JOIN MediaSources ms ON sa.SourceID = ms.SourceID
+                WHERE ms.IsDeleted = 0
+                GROUP BY sa.AlbumID, DiscKey
+            )
+            GROUP BY AlbumID
+        ) ts ON ts.AlbumID = a.AlbumID
     """
 
     _SLIM_GROUP_ORDER = "GROUP BY a.AlbumID ORDER BY a.AlbumTitle COLLATE NOCASE ASC"

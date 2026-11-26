@@ -491,6 +491,8 @@ input:checked + .slider:before {
 /* Section title: small uppercase label with glowing orange tick */
 .section-title,
 #entity-workspace .section-title,
+#entity-workspace .editor-section-title,
+#entity-workspace .sidebar-group-label,
 #songs-workspace .editor-section-title,
 #songs-workspace .filter-section-header,
 #songs-workspace .sidebar-group-label {
@@ -511,6 +513,8 @@ input:checked + .slider:before {
 
 .section-title::before,
 #entity-workspace .section-title::before,
+#entity-workspace .editor-section-title::before,
+#entity-workspace .sidebar-group-label::before,
 #songs-workspace .editor-section-title::before,
 #songs-workspace .filter-section-header::before,
 #songs-workspace .sidebar-group-label::before {

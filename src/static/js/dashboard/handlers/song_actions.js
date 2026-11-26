@@ -762,7 +762,8 @@ export class SongActionsHandler {
     async handleSetPrimaryAlbum(actionTarget) {
         const { songId, albumId } = actionTarget.dataset;
         try {
-            await setPrimarySongAlbum(songId, albumId);
+            const result = await setPrimarySongAlbum(songId, albumId);
+            notifyMutateWarnings(result);
             if (
                 this.ctx.refreshActiveSongV2 &&
                 this.ctx.getState().currentMode === "songs"
@@ -812,8 +813,36 @@ export class SongActionsHandler {
     }
 
     async handleRemoveAlbum(actionTarget) {
+        if (
+            actionTarget.dataset.confirmUnlink === "true" &&
+            !actionTarget.classList.contains("confirming")
+        ) {
+            const originalText = actionTarget.textContent;
+            actionTarget._confirmOriginalText = originalText;
+            actionTarget.classList.add("confirming");
+            actionTarget.textContent = "Unlink?";
+
+            actionTarget._confirmTimer = setTimeout(() => {
+                if (
+                    actionTarget.classList.contains("confirming") &&
+                    !actionTarget.disabled
+                ) {
+                    actionTarget.classList.remove("confirming");
+                    actionTarget.textContent = originalText;
+                    actionTarget._confirmTimer = null;
+                }
+            }, 3000);
+            return;
+        }
+
+        if (actionTarget._confirmTimer) {
+            clearTimeout(actionTarget._confirmTimer);
+            actionTarget._confirmTimer = null;
+        }
+
         const { songId, albumId } = actionTarget.dataset;
         const multiIds = this.ctx.getState().multiSelectIds;
+        actionTarget.disabled = true;
         try {
             if (multiIds) {
                 await multiMutate(multiIds, {
@@ -821,7 +850,8 @@ export class SongActionsHandler {
                 });
                 await this.ctx.refreshMultiEditor();
             } else {
-                await removeSongAlbum(songId, albumId);
+                const result = await removeSongAlbum(songId, albumId);
+                notifyMutateWarnings(result);
                 if (
                     this.ctx.refreshActiveSongV2 &&
                     this.ctx.getState().currentMode === "songs"
@@ -832,6 +862,11 @@ export class SongActionsHandler {
                 }
             }
         } catch (err) {
+            actionTarget.disabled = false;
+            actionTarget.classList.remove("confirming");
+            if (actionTarget._confirmOriginalText != null) {
+                actionTarget.textContent = actionTarget._confirmOriginalText;
+            }
             if (this.ctx.showBanner) {
                 this.ctx.showBanner(
                     `Failed to remove album: ${err.message}`,
@@ -850,19 +885,23 @@ export class SongActionsHandler {
 
     async handleFormatCase(actionTarget) {
         const { entityType, entityId, field, type } = actionTarget.dataset;
-        let input;
-        if (entityType === "song") {
-            input = document.getElementById("ef-title");
-        } else if (entityType === "album") {
-            input = document.querySelector(
-                `[data-album-scalar="${field}"][data-album-id="${entityId}"]`,
-            );
+        let input = actionTarget
+            .closest(".editor-input-row")
+            ?.querySelector("input");
+        if (!input) {
+            if (entityType === "song") {
+                input = document.getElementById("ef-title");
+            } else if (entityType === "album") {
+                input = document.querySelector(
+                    `[data-album-scalar="${field}"][data-album-id="${entityId}"]`,
+                );
+            }
         }
         if (!input || !input.value.trim()) return;
         try {
             const { result } = await formatText(input.value.trim(), type);
             input.value = result;
-            input.dispatchEvent(new Event("blur"));
+            input.dispatchEvent(new CustomEvent("commit-scalar"));
         } catch (err) {
             if (this.ctx.showBanner) {
                 this.ctx.showBanner(
@@ -1302,14 +1341,16 @@ export class SongActionsHandler {
 
     async handleSyncAlbumFromSong(actionTarget) {
         const { albumId, songId } = actionTarget.dataset;
+        const originalText = actionTarget.textContent;
         actionTarget.disabled = true;
-        actionTarget.textContent = "syncing...";
+        actionTarget.textContent = "...";
         try {
-            await syncAlbumFromSong(albumId, songId);
+            const result = await syncAlbumFromSong(albumId, songId);
+            notifyMutateWarnings(result);
             this.ctx.refreshActiveDetail();
         } catch (err) {
             actionTarget.disabled = false;
-            actionTarget.textContent = "↓ sync from song";
+            actionTarget.textContent = originalText;
             if (this.ctx.showBanner)
                 this.ctx.showBanner(`Sync failed: ${err.message}`, "error");
         }

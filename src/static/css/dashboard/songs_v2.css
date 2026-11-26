@@ -590,13 +590,13 @@
     z-index: 10;
 }
 
-#songs-workspace .editor-body {
+:is(#songs-workspace, #entity-workspace) .editor-body {
     flex: 1;
     display: flex;
     overflow: hidden;
 }
 
-#songs-workspace .editor-scroll {
+:is(#songs-workspace, #entity-workspace) .editor-scroll {
     flex: 1;
     overflow-y: auto;
     padding: 16px 24px 24px 24px;
@@ -761,29 +761,29 @@
     margin-bottom: 16px;
 }
 
-#songs-workspace .editor-section {
+:is(#songs-workspace, #entity-workspace) .editor-section {
     margin-bottom: 18px;
 }
 
 /* .editor-section-title visuals live in base.css (shared section-title primitive). */
 
-#songs-workspace .editor-row {
+:is(#songs-workspace, #entity-workspace) .editor-row {
     display: flex;
     gap: 16px;
     margin-bottom: 0;
 }
 
-#songs-workspace .editor-col {
+:is(#songs-workspace, #entity-workspace) .editor-col {
     display: flex;
     flex-direction: column;
 }
 
-#songs-workspace .editor-col.col-4 { flex: 4; }
-#songs-workspace .editor-col.col-6 { flex: 6; }
-#songs-workspace .editor-col.col-8 { flex: 8; }
-#songs-workspace .editor-col.col-12 { flex: 12; }
+:is(#songs-workspace, #entity-workspace) .editor-col.col-4 { flex: 4; }
+:is(#songs-workspace, #entity-workspace) .editor-col.col-6 { flex: 6; }
+:is(#songs-workspace, #entity-workspace) .editor-col.col-8 { flex: 8; }
+:is(#songs-workspace, #entity-workspace) .editor-col.col-12 { flex: 12; }
 
-#songs-workspace .editor-field {
+:is(#songs-workspace, #entity-workspace) .editor-field {
     display: flex;
     flex-direction: column;
     gap: 5px;
@@ -794,8 +794,8 @@
    Scoped to direct children of .editor-section (or one level inside
    .editor-row > .editor-col) so album sub-card fields are unaffected.     */
 
-#songs-workspace .editor-section > .editor-field,
-#songs-workspace .editor-section > .editor-row > .editor-col > .editor-field {
+:is(#songs-workspace, #entity-workspace) .editor-section > .editor-field,
+:is(#songs-workspace, #entity-workspace) .editor-section > .editor-row > .editor-col > .editor-field {
     display: grid;
     grid-template-columns: 84px 1fr;
     gap: 6px 10px;
@@ -805,9 +805,9 @@
 }
 
 /* Column 1: the label — centered against the data cell height */
-#songs-workspace .editor-section > .editor-field > .editor-label,
-#songs-workspace .editor-section > .editor-field > .editor-label-row,
-#songs-workspace .editor-section > .editor-row > .editor-col > .editor-field > .editor-label {
+:is(#songs-workspace, #entity-workspace) .editor-section > .editor-field > .editor-label,
+:is(#songs-workspace, #entity-workspace) .editor-section > .editor-field > .editor-label-row,
+:is(#songs-workspace, #entity-workspace) .editor-section > .editor-row > .editor-col > .editor-field > .editor-label {
     grid-column: 1;
     text-align: left;
     align-self: center;
@@ -820,36 +820,36 @@
 }
 
 /* Column 2: all other direct children (chip-wrap, input-row, error div, etc.) */
-#songs-workspace .editor-section > .editor-field > :not(.editor-label):not(.editor-label-row),
-#songs-workspace .editor-section > .editor-row > .editor-col > .editor-field > :not(.editor-label) {
+:is(#songs-workspace, #entity-workspace) .editor-section > .editor-field > :not(.editor-label):not(.editor-label-row),
+:is(#songs-workspace, #entity-workspace) .editor-section > .editor-row > .editor-col > .editor-field > :not(.editor-label) {
     grid-column: 2;
 }
 
 /* Hairlines between consecutive fields (and between row and field) */
-#songs-workspace .editor-section > .editor-field + .editor-field,
-#songs-workspace .editor-section > .editor-row + .editor-field,
-#songs-workspace .editor-section > .editor-field + .editor-row {
+:is(#songs-workspace, #entity-workspace) .editor-section > .editor-field + .editor-field,
+:is(#songs-workspace, #entity-workspace) .editor-section > .editor-row + .editor-field,
+:is(#songs-workspace, #entity-workspace) .editor-section > .editor-field + .editor-row {
     border-top: 1px solid var(--border);
 }
 
-#songs-workspace .editor-label-row {
+:is(#songs-workspace, #entity-workspace) .editor-label-row {
     display: flex;
     align-items: center;
     gap: 8px;
 }
 
 /* Label-row in column 1: left-align (label + quick-create button). */
-#songs-workspace .editor-section > .editor-field > .editor-label-row {
+:is(#songs-workspace, #entity-workspace) .editor-section > .editor-field > .editor-label-row {
     justify-content: flex-start;
 }
 
 /* Give section titles a small bottom gap so first field's padding isn't the
    only thing separating them. */
-#songs-workspace .editor-section > .editor-section-title {
+:is(#songs-workspace, #entity-workspace) .editor-section > .editor-section-title {
     margin-bottom: 2px;
 }
 
-#songs-workspace .editor-label {
+:is(#songs-workspace, #entity-workspace) .editor-label {
     font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
@@ -866,11 +866,11 @@
 
 /* Required-but-empty: label pulses gently between neutral and soft red.
    Slow enough not to be distracting, clear enough to read as "needs attention". */
-#songs-workspace .editor-field.missing .editor-label {
+:is(#songs-workspace, #entity-workspace) .editor-field.missing .editor-label {
     animation: missing-pulse 2.4s ease-in-out infinite;
 }
 
-#songs-workspace .editor-field.missing .editor-label:hover {
+:is(#songs-workspace, #entity-workspace) .editor-field.missing .editor-label:hover {
     animation-play-state: paused;
     color: var(--text);
 }
@@ -882,11 +882,11 @@
 
 /* Fold caret: CSS border triangle on foldable chip fields.
    ::before rotates when the field is open. No unicode chars. */
-#songs-workspace .editor-field.foldable .editor-label {
+:is(#songs-workspace, #entity-workspace) .editor-field.foldable .editor-label {
     cursor: pointer;
 }
 
-#songs-workspace .editor-field.foldable .editor-label::before {
+:is(#songs-workspace, #entity-workspace) .editor-field.foldable .editor-label::before {
     content: "";
     display: inline-block;
     width: 0;
@@ -900,11 +900,11 @@
     flex-shrink: 0;
 }
 
-#songs-workspace .editor-field.open .editor-label::before {
+:is(#songs-workspace, #entity-workspace) .editor-field.open .editor-label::before {
     transform: rotate(90deg);
 }
 
-#songs-workspace .editor-field.foldable .editor-label:hover {
+:is(#songs-workspace, #entity-workspace) .editor-field.foldable .editor-label:hover {
     color: var(--text);
 }
 
@@ -920,7 +920,7 @@
     flex-shrink: 0;
 }
 
-#songs-workspace .editor-input {
+:is(#songs-workspace, #entity-workspace) .editor-input {
     background: rgba(255, 255, 255, 0.03);
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -934,12 +934,12 @@
     transition: border-color 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
 }
 
-#songs-workspace .editor-input:hover {
+:is(#songs-workspace, #entity-workspace) .editor-input:hover {
     background: rgba(255, 255, 255, 0.05);
     border-color: var(--border-strong);
 }
 
-#songs-workspace .editor-input:focus {
+:is(#songs-workspace, #entity-workspace) .editor-input:focus {
     border-color: var(--accent);
     background: rgba(255, 255, 255, 0.05);
     box-shadow: 0 0 0 3px var(--accent-soft);
@@ -1055,11 +1055,11 @@
     font-style: italic;
 }
 
-#songs-workspace .editor-input--error {
+:is(#songs-workspace, #entity-workspace) .editor-input--error {
     border-color: var(--color-error, #e05);
 }
 
-#songs-workspace .editor-input-error:not(:empty) {
+:is(#songs-workspace, #entity-workspace) .editor-input-error:not(:empty) {
     color: var(--color-error, #e05);
     font-size: 11px;
     margin-top: 2px;
@@ -1092,7 +1092,7 @@
 
 /* ── CHIP INPUT COMPONENT ───────────────────────────────────────────────── */
 
-:is(#songs-workspace, #scrubber-modal) .chip-input {
+:is(#songs-workspace, #scrubber-modal, #entity-workspace) .chip-input {
     position: relative;
     display: flex;
     flex-wrap: wrap;
@@ -1101,11 +1101,11 @@
     min-height: 28px;
 }
 
-:is(#songs-workspace, #scrubber-modal) .chip-input__chips {
+:is(#songs-workspace, #scrubber-modal, #entity-workspace) .chip-input__chips {
     display: contents; /* chips flow inline with the text input */
 }
 
-:is(#songs-workspace, #scrubber-modal) .chip-input__chip {
+:is(#songs-workspace, #scrubber-modal, #entity-workspace) .chip-input__chip {
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -1118,12 +1118,12 @@
     font-weight: 500;
 }
 
-:is(#songs-workspace, #scrubber-modal) .chip-input__chip.is-primary {
+:is(#songs-workspace, #scrubber-modal, #entity-workspace) .chip-input__chip.is-primary {
     background: rgba(249, 115, 22, 0.05);
     border-color: rgba(249, 115, 22, 0.16);
 }
 
-:is(#songs-workspace, #scrubber-modal) .chip-input__chip-btn {
+:is(#songs-workspace, #scrubber-modal, #entity-workspace) .chip-input__chip-btn {
     background: none;
     border: none;
     color: var(--text-muted);
@@ -1133,15 +1133,15 @@
     line-height: 1;
 }
 
-:is(#songs-workspace, #scrubber-modal) .chip-input__chip-btn:hover {
+:is(#songs-workspace, #scrubber-modal, #entity-workspace) .chip-input__chip-btn:hover {
     color: var(--text-pure);
 }
 
-:is(#songs-workspace, #scrubber-modal) .chip-input__chip-split {
+:is(#songs-workspace, #scrubber-modal, #entity-workspace) .chip-input__chip-split {
     font-size: 11px;
 }
 
-:is(#songs-workspace, #scrubber-modal) .chip-input__text {
+:is(#songs-workspace, #scrubber-modal, #entity-workspace) .chip-input__text {
     /* Break onto its own line, full width, so it reads as a real "add" input. */
     flex: 1 1 100%;
     min-width: 0;
@@ -1159,24 +1159,24 @@
     padding: 5px 8px 5px 30px;
 }
 
-:is(#songs-workspace, #scrubber-modal) .chip-input__text:hover {
+:is(#songs-workspace, #scrubber-modal, #entity-workspace) .chip-input__text:hover {
     background-color: rgba(255, 255, 255, 0.05);
     border-color: var(--border-strong);
 }
 
-:is(#songs-workspace, #scrubber-modal) .chip-input__text:focus {
+:is(#songs-workspace, #scrubber-modal, #entity-workspace) .chip-input__text:focus {
     border-color: var(--accent);
     background-color: rgba(255, 255, 255, 0.05);
     box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
-:is(#songs-workspace, #scrubber-modal) .chip-input__text::placeholder {
+:is(#songs-workspace, #scrubber-modal, #entity-workspace) .chip-input__text::placeholder {
     color: var(--text-mut);
 }
 
 /* Add affordance — one reserved signal everywhere: dashed ghost pill.
    Low-chroma at rest, brightens to accent on hover (boss-test findable). */
-:is(#songs-workspace, #scrubber-modal) .chip-input__stub {
+:is(#songs-workspace, #scrubber-modal, #entity-workspace) .chip-input__stub {
     display: inline-flex;
     align-items: center;
     gap: 0;
@@ -1194,21 +1194,21 @@
     transition: border-color 0.12s ease, color 0.12s ease, background 0.12s ease;
 }
 
-:is(#songs-workspace, #scrubber-modal) .chip-input__stub:hover {
+:is(#songs-workspace, #scrubber-modal, #entity-workspace) .chip-input__stub:hover {
     border-color: var(--accent-border);
     color: var(--accent-hover);
     background: var(--accent-soft);
 }
 
-:is(#songs-workspace, #scrubber-modal) .chip-input__text[hidden],
-:is(#songs-workspace, #scrubber-modal) .chip-input__stub[hidden],
-:is(#songs-workspace, #scrubber-modal) .chip-input__preview[hidden] {
+:is(#songs-workspace, #scrubber-modal, #entity-workspace) .chip-input__text[hidden],
+:is(#songs-workspace, #scrubber-modal, #entity-workspace) .chip-input__stub[hidden],
+:is(#songs-workspace, #scrubber-modal, #entity-workspace) .chip-input__preview[hidden] {
     display: none;
 }
 
 /* Folded one-liner: shows first two names + overflow count.
    Takes full width of the data column; click to unfold. */
-:is(#songs-workspace, #scrubber-modal) .chip-input__preview {
+:is(#songs-workspace, #scrubber-modal, #entity-workspace) .chip-input__preview {
     flex: 1 1 100%;
     background: none;
     border: none;
@@ -1222,18 +1222,18 @@
     transition: color 0.1s ease;
 }
 
-:is(#songs-workspace, #scrubber-modal) .chip-input__preview:hover {
+:is(#songs-workspace, #scrubber-modal, #entity-workspace) .chip-input__preview:hover {
     color: var(--text-dim);
 }
 
-:is(#songs-workspace, #scrubber-modal) .chip-input__preview-more {
+:is(#songs-workspace, #scrubber-modal, #entity-workspace) .chip-input__preview-more {
     color: var(--text-mute);
     font-size: 11px;
     white-space: nowrap;
     opacity: 0.75;
 }
 
-:is(#songs-workspace, #scrubber-modal) .chip-input__dropdown {
+:is(#songs-workspace, #scrubber-modal, #entity-workspace) .chip-input__dropdown {
     position: absolute;
     top: calc(100% + 4px);
     left: 0;
@@ -1247,24 +1247,24 @@
     overflow-y: auto;
 }
 
-:is(#songs-workspace, #scrubber-modal) .chip-input__option {
+:is(#songs-workspace, #scrubber-modal, #entity-workspace) .chip-input__option {
     padding: 7px 12px;
     font-size: 13px;
     color: var(--text-pure);
     cursor: pointer;
 }
 
-:is(#songs-workspace, #scrubber-modal) .chip-input__option:hover,
-:is(#songs-workspace, #scrubber-modal) .chip-input__option--active {
+:is(#songs-workspace, #scrubber-modal, #entity-workspace) .chip-input__option:hover,
+:is(#songs-workspace, #scrubber-modal, #entity-workspace) .chip-input__option--active {
     background: var(--bg-app);
 }
 
-:is(#songs-workspace, #scrubber-modal) .chip-input__option--create {
+:is(#songs-workspace, #scrubber-modal, #entity-workspace) .chip-input__option--create {
     color: var(--accent-blue, #4fa3e0);
     font-style: italic;
 }
 
-:is(#songs-workspace, #scrubber-modal) .chip-input__tag-cat {
+:is(#songs-workspace, #scrubber-modal, #entity-workspace) .chip-input__tag-cat {
     font-size: 9px;
     font-weight: 800;
     opacity: 0.85;
@@ -1280,7 +1280,7 @@
 
 /* ── ACTION SIDEBAR ─────────────────────────────────────────────────────── */
 
-#songs-workspace .action-sidebar {
+:is(#songs-workspace, #entity-workspace) .action-sidebar {
     width: 160px;
     flex-shrink: 0;
     border-left: 1px solid var(--border-subtle);
@@ -1294,13 +1294,13 @@
 
 /* .sidebar-group-label styling lives in base.css (.section-title primitive) */
 
-#songs-workspace .sidebar-divider {
+:is(#songs-workspace, #entity-workspace) .sidebar-divider {
     height: 1px;
     background: var(--border-subtle);
     margin: 4px 0;
 }
 
-#songs-workspace .sidebar-btn {
+:is(#songs-workspace, #entity-workspace) .sidebar-btn {
     width: 100%;
     padding: 8px 10px;
     border-radius: var(--radius);
@@ -1316,14 +1316,20 @@
     transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
 }
 
-#songs-workspace .sidebar-btn:hover {
+:is(#songs-workspace, #entity-workspace) .sidebar-btn:hover {
     background: linear-gradient(180deg, rgba(255,255,255,0.13), rgba(255,255,255,0.07));
     color: var(--text);
     border-color: rgba(255,255,255,0.22);
 }
 
-#songs-workspace .sidebar-btn:active {
+:is(#songs-workspace, #entity-workspace) .sidebar-btn:active {
     transform: translateY(1px);
+}
+
+:is(#songs-workspace, #entity-workspace) .sidebar-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
 }
 
 /* Primary action: MARK AS DONE — the only strong-accent button */
@@ -1383,13 +1389,13 @@
 }
 
 /* Destructive */
-#songs-workspace .sidebar-btn--danger {
+:is(#songs-workspace, #entity-workspace) .sidebar-btn--danger {
     color: var(--danger);
     border-color: rgba(239, 68, 68, 0.28);
     margin-top: auto;
 }
 
-#songs-workspace .sidebar-btn--danger:hover {
+:is(#songs-workspace, #entity-workspace) .sidebar-btn--danger:hover:not(:disabled) {
     background: rgba(239, 68, 68, 0.1);
     color: var(--danger);
     border-color: var(--danger);
@@ -1506,7 +1512,7 @@
 
 /* Segmented control: input + case buttons read as one unit, the border
    lives on the row so S/T are clearly tools attached to the field. */
-#songs-workspace .editor-input-row {
+:is(#songs-workspace, #entity-workspace) .editor-input-row {
     display: flex;
     align-items: stretch;
     gap: 0;
@@ -1517,16 +1523,16 @@
     transition: border-color 0.12s ease, box-shadow 0.12s ease;
 }
 
-#songs-workspace .editor-input-row:hover {
+:is(#songs-workspace, #entity-workspace) .editor-input-row:hover {
     border-color: var(--border-strong);
 }
 
-#songs-workspace .editor-input-row:focus-within {
+:is(#songs-workspace, #entity-workspace) .editor-input-row:focus-within {
     border-color: var(--accent);
     box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
-#songs-workspace .editor-input-row .editor-input {
+:is(#songs-workspace, #entity-workspace) .editor-input-row .editor-input {
     flex: 1;
     border: none;
     border-radius: 0;
@@ -1534,14 +1540,14 @@
 }
 
 /* Highlight moves to the group; neutralize the inner input's own states. */
-#songs-workspace .editor-input-row .editor-input:hover,
-#songs-workspace .editor-input-row .editor-input:focus {
+:is(#songs-workspace, #entity-workspace) .editor-input-row .editor-input:hover,
+:is(#songs-workspace, #entity-workspace) .editor-input-row .editor-input:focus {
     border: none;
     background: transparent;
     box-shadow: none;
 }
 
-#songs-workspace .editor-case-btn {
+:is(#songs-workspace, #entity-workspace) .editor-case-btn {
     background: transparent;
     border: none;
     border-left: 1px solid var(--border);
@@ -1553,12 +1559,12 @@
     font-weight: 600;
 }
 
-#songs-workspace .editor-case-btn:hover {
+:is(#songs-workspace, #entity-workspace) .editor-case-btn:hover {
     color: var(--text-pure);
     background: var(--bg-element);
 }
 
-:is(#songs-workspace, #scrubber-modal) .chip-input__chip-label[data-action] {
+:is(#songs-workspace, #scrubber-modal, #entity-workspace) .chip-input__chip-label[data-action] {
     background: none;
     border: none;
     color: inherit;
@@ -1567,21 +1573,21 @@
     cursor: pointer;
 }
 
-:is(#songs-workspace, #scrubber-modal) .chip-input__chip-label[data-action]:hover {
+:is(#songs-workspace, #scrubber-modal, #entity-workspace) .chip-input__chip-label[data-action]:hover {
     text-decoration: underline;
 }
 
-:is(#songs-workspace, #scrubber-modal) .chip-input__chip-star {
+:is(#songs-workspace, #scrubber-modal, #entity-workspace) .chip-input__chip-star {
     color: var(--text-mut);
     opacity: 0.5;
 }
 
-:is(#songs-workspace, #scrubber-modal) .chip-input__chip-star:hover {
+:is(#songs-workspace, #scrubber-modal, #entity-workspace) .chip-input__chip-star:hover {
     opacity: 1;
     color: #facc15;
 }
 
-:is(#songs-workspace, #scrubber-modal) .chip-input__chip-star.is-primary {
+:is(#songs-workspace, #scrubber-modal, #entity-workspace) .chip-input__chip-star.is-primary {
     color: #facc15;
     opacity: 1;
 }
@@ -1774,7 +1780,7 @@
     font-weight: 700;
 }
 
-#songs-workspace select.editor-input option {
+:is(#songs-workspace, #entity-workspace) select.editor-input option {
     background: var(--bg-surface);
     color: var(--text-pri);
 }

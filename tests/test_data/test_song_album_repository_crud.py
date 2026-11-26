@@ -178,3 +178,27 @@ class TestUpdateTrackInfo:
         assert (
             after_song2.disc_number == before_song2.disc_number
         ), f"Song 2 disc number should not change, got {after_song2.disc_number}"
+
+
+class TestGetAlbumsForSongsReverse:
+    def test_orders_by_disc_then_track_with_nulls_last(self, populated_db):
+        """Reverse lookup orders tracks by DiscNumber, TrackNumber, placing NULLs last."""
+        repo = SongAlbumRepository(populated_db)
+
+        # Album 100 already has Song 1 at Disc 1, Track 1.
+        with repo._get_connection() as conn:
+            repo.add_album(3, 100, track_number=None, disc_number=None, conn=conn)
+            repo.add_album(4, 100, track_number=2, disc_number=2, conn=conn)
+            repo.add_album(5, 100, track_number=5, disc_number=1, conn=conn)
+            repo.add_album(6, 100, track_number=1, disc_number=2, conn=conn)
+            conn.commit()
+
+        assocs = repo.get_albums_for_songs_reverse([100])
+        ordered_ids = [a.source_id for a in assocs]
+        assert ordered_ids == [
+            1,
+            5,
+            6,
+            4,
+            3,
+        ], f"Expected [1, 5, 6, 4, 3], got {ordered_ids}"

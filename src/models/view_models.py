@@ -540,6 +540,7 @@ class AlbumSlimView(BaseModel):
     display_artist: Optional[str] = None
     display_publisher: Optional[str] = None
     song_count: int = 0
+    expected_track_count: int = 0
 
     @computed_field
     @property
@@ -575,6 +576,33 @@ class AlbumSlimView(BaseModel):
             display_artist=row["DisplayArtist"],
             display_publisher=row["DisplayPublisher"],
             song_count=row["SongCount"],
+            expected_track_count=row.get("ExpectedTrackCount", row["SongCount"]),
+        )
+
+
+class AlbumTrackView(SongSlimView):
+    """SongSlimView enriched with its track/disc position and primary flag on a specific album."""
+
+    track_number: Optional[int] = None
+    disc_number: Optional[int] = None
+    is_primary: bool = False
+
+    @classmethod
+    def from_domain_for_album(
+        cls, song: "Song", album_id: Optional[int]
+    ) -> "AlbumTrackView":
+        base = SongSlimView.from_domain(song)
+        link = (
+            next((a for a in song.albums if a.album_id == album_id), None)
+            if album_id is not None
+            else None
+        )
+        base_data = {k: getattr(base, k) for k in SongSlimView.model_fields}
+        return cls(
+            **base_data,
+            track_number=link.track_number if link else None,
+            disc_number=link.disc_number if link else None,
+            is_primary=bool(link.is_primary) if link else False,
         )
 
 
@@ -587,13 +615,15 @@ class AlbumView(BaseModel):
     release_year: Optional[int] = None
     publishers: List[Publisher] = []
     credits: List[AlbumCredit] = []
-    songs: List[SongSlimView] = []
+    songs: List[AlbumTrackView] = []
 
     @classmethod
     def from_domain(cls, album: Album) -> "AlbumView":
-        """Maps a domain Album to its view-model. Note: excludes 'songs' from base dump but re-attaches slim views."""
+        """Maps a domain Album to its view-model. Note: excludes 'songs' from base dump but re-attaches track views."""
         data = album.model_dump(exclude={"songs"})
-        data["songs"] = [SongSlimView.from_domain(song) for song in album.songs]
+        data["songs"] = [
+            AlbumTrackView.from_domain_for_album(song, album.id) for song in album.songs
+        ]
         return cls(**data)
 
     @computed_field
@@ -644,8 +674,44 @@ class AlbumView(BaseModel):
 
     @computed_field
     @property
+    def expected_track_count(self) -> int:
+        """Expected track total summed across discs as max(disc_song_count, max_track_number)."""
+        if not self.songs:
+            return 0
+        per_disc: Dict[int, List[int]] = {}
+        for song in self.songs:
+            disc_key = (
+                song.disc_number if (song.disc_number and song.disc_number > 0) else 0
+            )
+            per_disc.setdefault(disc_key, []).append(
+                song.track_number
+                if (song.track_number and song.track_number > 0)
+                else 0
+            )
+        return sum(max(len(tracks), max(tracks)) for tracks in per_disc.values())
+
+    @computed_field
+    @property
     def can_delete(self) -> bool:
         return self.song_count == 0
+
+    @computed_field
+    @property
+    def missing_fields(self) -> list[dict]:
+        """Missing metadata pills, mirroring AlbumSlimView.missing_fields."""
+        return compute_album_missing_fields(
+            title=self.title,
+            release_year=self.release_year,
+            album_type=self.album_type,
+            display_artist=self.display_artist,
+            display_publisher=self.display_publisher,
+        )
+
+    @computed_field
+    @property
+    def is_suspect_single(self) -> bool:
+        """True when a Single has more than one song (likely mistyped or merged)."""
+        return self.album_type == "Single" and self.song_count > 1
 
 
 class TagView(BaseModel):

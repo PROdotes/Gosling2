@@ -22,6 +22,7 @@ from src.models.domain import (
 )
 from src.models.view_models import (
     SongView,
+    AlbumTrackView,
     AlbumView,
     IdentityView,
     SongAlbumView,
@@ -755,6 +756,109 @@ class TestAlbumViewFromDomain:
         """No credits yields None for display_artist."""
         view = AlbumView.from_domain(self._make_album(credits=[]))
         assert view.display_artist is None, f"Expected None, got {view.display_artist}"
+
+    def test_songs_carry_album_track_position_for_matching_album(self):
+        """Two-album song picks track/disc/is_primary from the matching album link."""
+        song = self._make_song(
+            id=7,
+            media_name="Multi-Album Track",
+            albums=[
+                SongAlbum(
+                    source_id=7,
+                    album_id=100,
+                    album_title="Primary Album",
+                    track_number=3,
+                    disc_number=1,
+                    is_primary=True,
+                ),
+                SongAlbum(
+                    source_id=7,
+                    album_id=200,
+                    album_title="Compilation",
+                    track_number=9,
+                    disc_number=2,
+                    is_primary=False,
+                ),
+            ],
+        )
+        primary_view = AlbumView.from_domain(self._make_album(id=100, songs=[song]))
+        secondary_view = AlbumView.from_domain(self._make_album(id=200, songs=[song]))
+
+        t1 = primary_view.songs[0]
+        assert isinstance(
+            t1, AlbumTrackView
+        ), f"Expected AlbumTrackView, got {type(t1)}"
+        assert t1.track_number == 3, f"Expected track_number=3, got {t1.track_number}"
+        assert t1.disc_number == 1, f"Expected disc_number=1, got {t1.disc_number}"
+        assert t1.is_primary is True, f"Expected is_primary=True, got {t1.is_primary}"
+
+        t2 = secondary_view.songs[0]
+        assert t2.track_number == 9, f"Expected track_number=9, got {t2.track_number}"
+        assert t2.disc_number == 2, f"Expected disc_number=2, got {t2.disc_number}"
+        assert t2.is_primary is False, f"Expected is_primary=False, got {t2.is_primary}"
+
+    def test_missing_fields_complete_vs_incomplete(self):
+        """AlbumView.missing_fields mirrors AlbumSlimView completeness pills."""
+        complete = AlbumView.from_domain(
+            self._make_album(
+                title="Nevermind",
+                release_year=1991,
+                album_type="Album",
+                publishers=[Publisher(id=1, name="DGC")],
+                credits=[
+                    AlbumCredit(
+                        album_id=100,
+                        name_id=10,
+                        identity_id=1,
+                        role_id=1,
+                        role_name="Performer",
+                        display_name="Nirvana",
+                    )
+                ],
+            )
+        )
+        assert (
+            complete.missing_fields == []
+        ), f"Expected [], got {complete.missing_fields}"
+
+        incomplete = AlbumView.from_domain(
+            self._make_album(
+                title="Untitled",
+                release_year=None,
+                album_type=None,
+                publishers=[],
+                credits=[],
+            )
+        )
+        pills = [m["pill"] for m in incomplete.missing_fields]
+        assert pills == [
+            "ART",
+            "YR",
+            "PUB",
+            "TYP",
+        ], f"Expected ['ART', 'YR', 'PUB', 'TYP'], got {pills}"
+
+    def test_is_suspect_single(self):
+        """Single with >1 song is flagged; Single with 1 song or Album with >1 is not."""
+        two_songs = [self._make_song(id=1), self._make_song(id=2)]
+        assert (
+            AlbumView.from_domain(
+                self._make_album(album_type="Single", songs=two_songs)
+            ).is_suspect_single
+            is True
+        )
+        assert (
+            AlbumView.from_domain(
+                self._make_album(album_type="Single", songs=[two_songs[0]])
+            ).is_suspect_single
+            is False
+        )
+        assert (
+            AlbumView.from_domain(
+                self._make_album(album_type="Album", songs=two_songs)
+            ).is_suspect_single
+            is False
+        )
 
 
 # ===========================================================================

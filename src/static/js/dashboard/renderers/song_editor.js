@@ -32,7 +32,7 @@ import {
 } from "../api.js";
 import { createChipInput } from "../components/chip_input.js";
 import { showToast } from "../components/toast.js";
-import { PROCESSING_STATUS, REJECT_REASONS } from "../constants.js";
+import { ALBUM_TYPES, PROCESSING_STATUS, REJECT_REASONS } from "../constants.js";
 import { parseTagInput } from "../utils/tag_input.js";
 import { escapeHtml } from "../components/utils.js";
 
@@ -100,8 +100,6 @@ const SCALAR_FIELDS = [
     { inputId: "ef-isrc", field: "isrc", numeric: false },
     { inputId: "ef-notes", field: "notes", numeric: false },
 ];
-
-const ALBUM_TYPES = ["Album", "EP", "Single", "Compilation", "Anthology"];
 
 function renderAlbumSubCards(albums, songId) {
     if (!albums || !albums.length) return "";
@@ -274,6 +272,10 @@ function wireAlbumScalarInput(input, onCommit, refresh) {
             revert();
             return;
         }
+        commit();
+    });
+
+    input.addEventListener("commit-scalar", () => {
         commit();
     });
 }
@@ -513,6 +515,10 @@ export function wireScalarInputs(song, validationRules, onUpdated, onSave = null
             }
             if (blurSaves) commit();
             else revert();
+        });
+
+        input.addEventListener("commit-scalar", () => {
+            commit();
         });
     }
 

@@ -268,7 +268,9 @@ export class NavigationHandler {
             const targetEl = event.target;
             const isEditableInput = (el) =>
                 el &&
-                (el.tagName === "INPUT" || el.tagName === "TEXTAREA") &&
+                (el.tagName === "INPUT" ||
+                    el.tagName === "TEXTAREA" ||
+                    el.tagName === "SELECT") &&
                 !el.readOnly &&
                 !el.disabled;
             if (
@@ -388,7 +390,7 @@ export class NavigationHandler {
             return;
         try {
             await deleteTag(tagId);
-            this.ctx.closeDetailPanel?.();
+            (this.ctx.closeDetailPanel ?? this.ctx.hideDetailPanel)?.();
             this.ctx.performSearch?.(this.ctx.getState().currentQuery);
         } catch (err) {
             await showConfirm(`Delete failed: ${err.message}`, {
@@ -429,7 +431,7 @@ export class NavigationHandler {
             ) {
                 await this.ctx.refreshActiveSongV2(songId);
             } else {
-                this.ctx.closeDetailPanel?.();
+                (this.ctx.closeDetailPanel ?? this.ctx.hideDetailPanel)?.();
                 this.ctx.performSearch?.(this.ctx.getState().currentQuery);
             }
         } catch (err) {
@@ -468,7 +470,7 @@ export class NavigationHandler {
             return;
         try {
             await deletePublisher(publisherId);
-            this.ctx.closeDetailPanel?.();
+            (this.ctx.closeDetailPanel ?? this.ctx.hideDetailPanel)?.();
             this.ctx.performSearch?.(this.ctx.getState().currentQuery);
         } catch (err) {
             await showConfirm(`Delete failed: ${err.message}`, {
@@ -504,7 +506,7 @@ export class NavigationHandler {
             return;
         try {
             await deleteIdentity(identityId);
-            this.ctx.closeDetailPanel?.();
+            (this.ctx.closeDetailPanel ?? this.ctx.hideDetailPanel)?.();
             this.ctx.performSearch?.(this.ctx.getState().currentQuery);
         } catch (err) {
             await showConfirm(`Delete failed: ${err.message}`, {

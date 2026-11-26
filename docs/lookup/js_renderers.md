@@ -87,10 +87,13 @@ Snapshots the set of chip field keys currently in expanded (unfolded) state so t
 *Location: `src/static/js/dashboard/renderers/albums.js`*
 
 ### renderAlbums(albums, selectedId)
-Renders the list of album cards.
+Renders the list of album cards with sort, type filter, and missing-only controls.
+
+### patchAlbumRow(ctx, fresh)
+Surgically updates a single album row in the rendered list, the cached album arrays, and the unlinked-count action button after an in-editor edit without re-fetching. Returns true if the album was found.
 
 ### renderAlbumDetailComplete(container, album)
-Renders the full album profile view including tracks, credits, and links.
+Renders and wires the Songs V2-style album editor (inline scalar inputs with title casing, inline Artist/Publisher chip inputs, album Type select, ordered track list with inline disc/track editing, primary star, add/unlink/sync track actions, and action sidebar).
 
 ### renderAlbumDetailLoading(container)
 Renders the skeleton loader for album details.

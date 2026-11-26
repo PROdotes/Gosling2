@@ -36,6 +36,7 @@ import { NavigationHandler } from "./handlers/navigation.js";
 import { SongActionsHandler, updateSyncLed } from "./handlers/song_actions.js";
 import { WebSearchHandler } from "./handlers/web_search.js";
 import {
+    patchAlbumRow,
     renderAlbumDetailComplete,
     renderAlbumDetailLoading,
     renderAlbums,
@@ -189,6 +190,7 @@ const ctx = {
         Object.assign(state, patch);
     },
     refreshActiveDetail,
+    refreshActiveAlbum,
     updateResultsSummary(count, singular) {
         if (!state.currentQuery && !filterSidebar.hasActiveFilters()) {
             state.totalLibraryCount = count;
@@ -662,7 +664,21 @@ async function openAlbumDetail(album) {
         return;
     }
 
-    renderAlbumDetailComplete(ctx, albumResult.value, []);
+    renderAlbumDetailComplete(ctx, albumResult.value);
+}
+
+async function refreshActiveAlbum(albumId) {
+    if (!isActiveDetail("albums", albumId)) return;
+    try {
+        const fresh = await getAlbumDetail(albumId);
+        if (!isActiveDetail("albums", albumId)) return;
+        patchAlbumRow(ctx, fresh);
+        renderAlbumDetailComplete(ctx, fresh);
+    } catch (err) {
+        if (!isAbortError(err)) {
+            showToast(`Refresh failed: ${err.message}`, "error", 4000);
+        }
+    }
 }
 
 async function openArtistDetail(artist) {
@@ -762,14 +778,18 @@ async function openTagDetail(tag) {
 function refreshActiveDetail() {
     if (!activeDetailKey) return;
     const [mode, id] = activeDetailKey.split(":");
-    const list = getActiveList();
-    const item = list.find((i) => String(i.id) === id);
-    if (!item) return;
     if (mode === "songs") {
         ctx.refreshActiveSongV2(id);
         return;
-    } else if (mode === "albums") openAlbumDetail(item);
-    else if (mode === "artists") openArtistDetail(item);
+    }
+    if (mode === "albums") {
+        refreshActiveAlbum(id);
+        return;
+    }
+    const list = getActiveList();
+    const item = list.find((i) => String(i.id) === id);
+    if (!item) return;
+    if (mode === "artists") openArtistDetail(item);
     else if (mode === "tags") openTagDetail(item);
     else if (mode === "publishers") openPublisherDetail(item);
 }
