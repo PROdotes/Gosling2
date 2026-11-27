@@ -695,3 +695,35 @@ Returns `(fingerprint_bytes, duration_s, length_cap)` for a source, or `None` if
 ### get_all_computed(conn: sqlite3.Connection) -> list[tuple[int, bytes, float]]
 
 Every row with a computed fingerprint, as `(SourceID, Fingerprint, DurationS)`. Excludes never-attempted (no row) and failed (`Fingerprint` NULL) sources, and deleted sources (`MediaSources.IsDeleted = 1`). Read path - builds the candidate pool for duplicate-detection scans (Part 2A).
+
+
+---
+
+## JazlerLinkRepository
+
+*Location: `src/data/jazler_link_repository.py`*
+**Responsibility**: Read-only mirror of Jazler RadioStar links (`SourceID`, `JazlerID`, `JazlerPath`, `SyncedAt`) in the `JazlerLinks` table. Machine-derived and recomputable via `JazlerSyncService`, so writes go direct (not via `MutationCoordinator`) and the table is in `EXCLUDED_FROM_AUDIT`.
+
+### get_by_source_id(source_id: int, conn: Optional[sqlite3.Connection] = None) -> Optional[dict]
+
+Returns the Jazler link dict (`source_id`, `jazler_id`, `jazler_path`, `synced_at`) for one song, or `None` if unlinked.
+
+### get_all_links(conn: Optional[sqlite3.Connection] = None) -> dict[int, dict]
+
+Returns `{source_id: link_dict}` for every row in `JazlerLinks`.
+
+### get_active_song_paths(conn: Optional[sqlite3.Connection] = None) -> list[tuple[int, str]]
+
+Returns `[(SourceID, SourcePath)]` for all non-deleted songs (`IsDeleted = 0`) with a non-empty `SourcePath`.
+
+### upsert_link(source_id: int, jazler_id: int, jazler_path: str, conn: sqlite3.Connection) -> int
+
+Inserts or replaces one `JazlerLinks` row. Returns `cursor.rowcount`; does not commit.
+
+### delete_link(source_id: int, conn: sqlite3.Connection) -> int
+
+Deletes one `JazlerLinks` row. Returns `cursor.rowcount`; does not commit.
+
+### apply_sync_diff(upserts: list[tuple[int, int, str]], removals: list[int]) -> dict[str, int]
+
+Applies a batch of upserts and removals atomically in a single transaction, committing on success and rolling back on error. Returns `{"upserted": int, "removed": int}`.

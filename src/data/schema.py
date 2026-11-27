@@ -172,6 +172,18 @@ CREATE TABLE IF NOT EXISTS AudioFingerprints (
 -- ahead of the compute (a background worker - Part 3B, deferred); nothing in
 -- Part 1/2 does.
 
+-- Read-only mirror of Jazler RadioStar links (AUID + local-mapped fldFilename).
+-- External-system cache, recomputable via JazlerSyncService, and
+-- EXCLUDED_FROM_AUDIT so sync scans never bloat ChangeLog and the table can be
+-- dropped cleanly when Jazler is retired.
+CREATE TABLE IF NOT EXISTS JazlerLinks (
+    SourceID   INTEGER PRIMARY KEY,
+    JazlerID   INTEGER NOT NULL,
+    JazlerPath TEXT NOT NULL,       -- fldFilename mapped to local drive via drive_map
+    SyncedAt   TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (SourceID) REFERENCES MediaSources(SourceID) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS ChangeLog (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     batch_id    TEXT,
@@ -193,7 +205,12 @@ CREATE INDEX IF NOT EXISTS idx_changelog_unbatched
 """
 
 # Tables excluded from audit triggers. Everything else is audited.
-EXCLUDED_FROM_AUDIT = {"ChangeLog", "StagingOrigins", "AudioFingerprints"}
+EXCLUDED_FROM_AUDIT = {
+    "ChangeLog",
+    "StagingOrigins",
+    "AudioFingerprints",
+    "JazlerLinks",
+}
 
 
 def build_trigger_sql(conn: sqlite3.Connection) -> str:

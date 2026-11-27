@@ -567,3 +567,15 @@ Bare view of a soft-deleted song (rejected or plain-deleted) — no credits/albu
 - Runs the song's stored fingerprint against every other computed fingerprint in the library. Writes nothing.
 - `threshold` is a query param specifically so it can be tuned against live data without a redeploy.
 - 404 if the song does not exist. Otherwise wraps `DuplicateDetectionService.find_duplicates` - `{"comparable": bool, "matches": [...]}`.
+
+
+---
+
+## Jazler Router
+*Location: `src/engine/routers/jazler.py`*
+**Responsibility**: Read-only Jazler RadioStar link synchronization endpoint (Phase 1).
+
+### sync_jazler_links(target: Literal["test", "live"] = "test", refresh_test_copy: bool = False) -> dict
+**HTTP**: `POST /api/v1/jazler/sync?target=test&refresh_test_copy=false`
+- Runs a strictly read-only scan of the target Jazler DB (`test` copy by default) and refreshes `JazlerLinks`.
+- Returns 503 if the target Jazler DB is unreachable. Otherwise wraps `JazlerSyncService.sync_links`.

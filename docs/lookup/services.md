@@ -592,3 +592,17 @@ Runs the song's stored fingerprint against every other computed fingerprint (`Au
 - Returns `{"comparable": False, "matches": []}` if the song has no computed fingerprint - distinct from "comparable but zero matches" (the "not comparable is a third state" pin).
 - Otherwise `{"comparable": True, "matches": [{"song_id", "score", "title", "artist", "path"}, ...]}`, best score first.
 - `DUPLICATE_DETECTION_DEFAULT_THRESHOLD = 0.75` (`src/engine/config.py`) - deliberately loose per "nothing is ever auto-decided" (score only orders/surfaces, never acts).
+
+
+---
+
+## JazlerSyncService
+*Location: `src/services/jazler_sync_service.py`*
+
+**Responsibility**: Reconciles Gosling2's `JazlerLinks` mirror table against Jazler RadioStar's `snDatabase` via the isolated Phase 0 `JazlerConnector` (strictly `read_only=True`).
+
+### resolve_db_path(target: JazlerTarget = "test", *, refresh_test_copy: bool = False) -> Path
+Resolves the `.accdb` path for `"test"` (via `ensure_test_db`, copying live if missing without opening live) or `"live"`. Raises `FileNotFoundError` if unreachable and `ValueError` on unknown target.
+
+### sync_links(target: JazlerTarget = "test", *, db_path: Optional[Path] = None, refresh_test_copy: bool = False) -> dict
+Reads `snDatabase` read-only and reconciles `JazlerLinks` atomically. Preserves existing links by `JazlerID` so files renamed in Gosling2 stay linked for Phase 2 drift detection; matches unlinked active songs by `normalize_path_key(source_path) == normalize_path_key(jazler.local_path)`. Returns sync summary counts.
