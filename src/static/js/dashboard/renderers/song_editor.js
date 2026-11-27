@@ -1308,6 +1308,18 @@ export function updateEditorJazlerStatus(song) {
     slot.innerHTML = renderJazlerStatusInner(song);
 }
 
+export function updateEditorFileButton(song) {
+    if (!song || song.id == null) return;
+    const btn = document.querySelector(
+        '#editor-panel button[data-action="reveal-file"]',
+    );
+    if (!btn) return;
+    btn.disabled = !song.file_exists;
+    btn.title = song.file_exists
+        ? song.source_path || ""
+        : "File not found on disk";
+}
+
 export function renderSongEditorV2(song, diff = null, rawTags = null) {
     const panel = document.getElementById("editor-panel");
     if (!panel) return;

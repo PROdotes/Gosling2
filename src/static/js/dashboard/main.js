@@ -66,6 +66,7 @@ import {
     renderSongEditorEmpty,
     renderSongEditorMulti,
     renderSongEditorV2,
+    updateEditorFileButton,
     updateEditorJazlerStatus,
     wireChipInputs,
     wireDriftIndicators,
@@ -294,6 +295,7 @@ const ctx = {
 
         if (!structuralChange && state.chipHandles && state.scalarHandles) {
             updateEditorJazlerStatus(fresh);
+            updateEditorFileButton(fresh);
             // Surgical updates for performance and focus preservation
             for (const field of [
                 "media_name",
