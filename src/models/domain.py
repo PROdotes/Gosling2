@@ -149,6 +149,11 @@ class Song(MediaSource):
     # Filing Context (Hydrated)
     projected_path: Optional[str] = None
 
+    # Jazler RadioStar mirror & entry age (Read-only, hydrated from JazlerLinks / ChangeLog)
+    jazler_id: Optional[int] = None
+    jazler_path: Optional[str] = None
+    age_days: Optional[int] = None
+
     # Storage for every raw ID3 frame found that wasn't explicitly mapped.
     # Format: { "TIT2": ["Title"], "TXXX:STATUS": ["Ready"] }
     raw_tags: Dict[str, List[str]] = {}

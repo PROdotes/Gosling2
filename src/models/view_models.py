@@ -172,6 +172,8 @@ class SongSlimView(BaseModel):
     has_genre: bool = False
     has_publisher: bool = False
     has_album: bool = False
+    jazler_id: Optional[int] = None
+    age_days: Optional[int] = None
 
     @computed_field
     @property
@@ -237,6 +239,8 @@ class SongSlimView(BaseModel):
             has_genre=primary_genre_tag is not None,
             has_publisher=bool(song.publishers),
             has_album=bool(song.albums),
+            jazler_id=song.jazler_id,
+            age_days=song.age_days,
         )
 
     @classmethod
@@ -260,6 +264,8 @@ class SongSlimView(BaseModel):
             has_genre=bool(row["PrimaryGenre"]),
             has_publisher=bool(row.get("has_publisher", 0)),
             has_album=bool(row.get("has_album", 0)),
+            jazler_id=row.get("JazlerID"),
+            age_days=row.get("age_days"),
         )
 
 
@@ -356,6 +362,9 @@ class SongView(BaseModel):
     needs_organization: bool = False
     estimated_original_path: Optional[str] = None
     original_exists: bool = False
+    jazler_id: Optional[int] = None
+    jazler_path: Optional[str] = None
+    age_days: Optional[int] = None
 
     # Multi-edit: scalar fields that disagree across the selection, mapped to
     # their distinct values (None = empty on some songs). Empty for single songs.

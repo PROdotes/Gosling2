@@ -229,6 +229,7 @@ class CatalogService:
         all_of: Optional[List[str]] = None,
         live: Optional[bool] = None,
         has_original: Optional[bool] = None,
+        in_jazler: Optional[bool] = None,
         q: Optional[str] = None,
     ) -> dict:
         """Filter songs by sidebar criteria. Returns {"songs": rows, "hidden": int}."""
@@ -253,6 +254,7 @@ class CatalogService:
             all_of=all_of,
             live=live,
             has_original=has_original,
+            in_jazler=in_jazler,
             q=q,
         )
 

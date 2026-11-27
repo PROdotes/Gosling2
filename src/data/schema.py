@@ -202,6 +202,9 @@ CREATE TABLE IF NOT EXISTS ChangeLog (
 -- every write got slower as the log grew.
 CREATE INDEX IF NOT EXISTS idx_changelog_unbatched
     ON ChangeLog(batch_id) WHERE batch_id IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_changelog_entity
+    ON ChangeLog(table_name, entity_id);
 """
 
 # Tables excluded from audit triggers. Everything else is audited.

@@ -42,11 +42,19 @@ class SongRepository(MediaSourceRepository):
     """Repository for loading Song domain models from the SQLite database."""
 
     # The Golden Truth: All song queries MUST fetch these columns.
-    _COLUMNS = """
+    _AGE_DAYS_SQL = """(
+                SELECT MAX(0, CAST(julianday('now') - julianday(MIN(cl.changed_at)) AS INTEGER))
+                FROM ChangeLog cl
+                WHERE cl.table_name = 'MediaSources' AND cl.entity_id = m.SourceID
+            ) AS age_days"""
+
+    _COLUMNS = f"""
         m.SourceID, m.TypeID, m.SourcePath, m.SourceDuration, m.AudioHash,
         m.ProcessingStatus, m.IsActive, m.SourceNotes, m.MediaName,
         s.TempoBPM, s.RecordingYear, s.ISRC,
-        so.OriginPath
+        so.OriginPath,
+        jl.JazlerID, jl.JazlerPath,
+        {_AGE_DAYS_SQL}
     """
 
     _SLIM_DISPLAY_ARTIST_SQL = """(
@@ -56,7 +64,7 @@ class SongRepository(MediaSourceRepository):
                 JOIN Roles r_p ON sc_p.RoleID = r_p.RoleID
                 WHERE sc_p.SourceID = m.SourceID AND r_p.RoleName = 'Performer'
             ) AS DisplayArtist"""
-    _JOIN = "FROM MediaSources m JOIN Songs s ON m.SourceID = s.SourceID AND m.TypeID = (SELECT TypeID FROM Types WHERE TypeName = 'Song') AND m.IsDeleted = 0 LEFT JOIN StagingOrigins so ON so.SourceID = m.SourceID"
+    _JOIN = "FROM MediaSources m JOIN Songs s ON m.SourceID = s.SourceID AND m.TypeID = (SELECT TypeID FROM Types WHERE TypeName = 'Song') AND m.IsDeleted = 0 LEFT JOIN StagingOrigins so ON so.SourceID = m.SourceID LEFT JOIN JazlerLinks jl ON jl.SourceID = m.SourceID"
 
     def __init__(
         self,
@@ -327,11 +335,14 @@ class SongRepository(MediaSourceRepository):
                 EXISTS (SELECT 1 FROM RecordingPublishers rp WHERE rp.SourceID = m.SourceID) AS has_publisher,
                 EXISTS (SELECT 1 FROM SongAlbums sa WHERE sa.SourceID = m.SourceID) AS has_album,
                 COUNT(DISTINCT sc.CreditID) FILTER (WHERE r.RoleName = 'Performer') > 0 AS has_performer,
-                COUNT(DISTINCT sc.CreditID) FILTER (WHERE r.RoleName = 'Composer') > 0 AS has_composer
+                COUNT(DISTINCT sc.CreditID) FILTER (WHERE r.RoleName = 'Composer') > 0 AS has_composer,
+                jl.JazlerID,
+                {self._AGE_DAYS_SQL}
             FROM MediaSources m
             JOIN Songs s ON m.SourceID = s.SourceID
                 AND m.TypeID = (SELECT TypeID FROM Types WHERE TypeName = 'Song')
                 AND m.IsDeleted = 0
+            LEFT JOIN JazlerLinks jl ON jl.SourceID = m.SourceID
             LEFT JOIN SongCredits sc ON m.SourceID = sc.SourceID
             LEFT JOIN ArtistNames an ON sc.CreditedNameID = an.NameID AND an.IsDeleted = 0
             LEFT JOIN Roles r ON sc.RoleID = r.RoleID
@@ -397,11 +408,14 @@ class SongRepository(MediaSourceRepository):
                 EXISTS (SELECT 1 FROM RecordingPublishers rp WHERE rp.SourceID = m.SourceID) AS has_publisher,
                 EXISTS (SELECT 1 FROM SongAlbums sa WHERE sa.SourceID = m.SourceID) AS has_album,
                 COUNT(DISTINCT sc.CreditID) FILTER (WHERE r.RoleName = 'Performer') > 0 AS has_performer,
-                COUNT(DISTINCT sc.CreditID) FILTER (WHERE r.RoleName = 'Composer') > 0 AS has_composer
+                COUNT(DISTINCT sc.CreditID) FILTER (WHERE r.RoleName = 'Composer') > 0 AS has_composer,
+                jl.JazlerID,
+                {self._AGE_DAYS_SQL}
             FROM MediaSources m
             JOIN Songs s ON m.SourceID = s.SourceID
                 AND m.TypeID = (SELECT TypeID FROM Types WHERE TypeName = 'Song')
                 AND m.IsDeleted = 0
+            LEFT JOIN JazlerLinks jl ON jl.SourceID = m.SourceID
             LEFT JOIN SongCredits sc ON m.SourceID = sc.SourceID
             LEFT JOIN ArtistNames an ON sc.CreditedNameID = an.NameID AND an.IsDeleted = 0
             LEFT JOIN Roles r ON sc.RoleID = r.RoleID
@@ -440,11 +454,14 @@ class SongRepository(MediaSourceRepository):
                 EXISTS (SELECT 1 FROM RecordingPublishers rp WHERE rp.SourceID = m.SourceID) AS has_publisher,
                 EXISTS (SELECT 1 FROM SongAlbums sa WHERE sa.SourceID = m.SourceID) AS has_album,
                 COUNT(DISTINCT sc.CreditID) FILTER (WHERE r.RoleName = 'Performer') > 0 AS has_performer,
-                COUNT(DISTINCT sc.CreditID) FILTER (WHERE r.RoleName = 'Composer') > 0 AS has_composer
+                COUNT(DISTINCT sc.CreditID) FILTER (WHERE r.RoleName = 'Composer') > 0 AS has_composer,
+                jl.JazlerID,
+                {self._AGE_DAYS_SQL}
             FROM MediaSources m
             JOIN Songs s ON m.SourceID = s.SourceID
                 AND m.TypeID = (SELECT TypeID FROM Types WHERE TypeName = 'Song')
                 AND m.IsDeleted = 0
+            LEFT JOIN JazlerLinks jl ON jl.SourceID = m.SourceID
             LEFT JOIN SongCredits sc ON m.SourceID = sc.SourceID
             LEFT JOIN ArtistNames an ON sc.CreditedNameID = an.NameID AND an.IsDeleted = 0
             LEFT JOIN Roles r ON sc.RoleID = r.RoleID
@@ -923,6 +940,7 @@ class SongRepository(MediaSourceRepository):
         all_of: Optional[List[str]] = None,
         live: Optional[bool] = None,
         has_original: Optional[bool] = None,
+        in_jazler: Optional[bool] = None,
         q: Optional[str] = None,
         conn: Optional[sqlite3.Connection] = None,
     ) -> List[dict]:
@@ -937,7 +955,7 @@ class SongRepository(MediaSourceRepository):
         "tag:<Category>" for each tag category. Years, decades and statuses are
         always "any of".
         tags / not_tags: "Category:Value" strings.
-        live / has_original: True = must be, False = must not be, None = either.
+        live / has_original / in_jazler: True = must be, False = must not be, None = either.
         statuses: list of 'not_done', 'ready_to_finalize', 'missing_data', 'done', 'deleted'
         """
         logger.debug(f"[SongRepository] -> filter_slim(all_of={all_of})")
@@ -1099,6 +1117,13 @@ class SongRepository(MediaSourceRepository):
             True: f"AND {original_sq}",
             False: f"AND NOT {original_sq}",
         }.get(has_original, "")
+        jazler_sq = (
+            "EXISTS (SELECT 1 FROM JazlerLinks jl2 WHERE jl2.SourceID = m.SourceID)"
+        )
+        jazler_clause = {
+            True: f"AND {jazler_sq}",
+            False: f"AND NOT {jazler_sq}",
+        }.get(in_jazler, "")
         # Normally the join hides soft-deleted rows outright. When "deleted" is
         # one of the requested statuses, loosen it here — the id_filter subqueries
         # above already scope each status (including "deleted") to the right
@@ -1114,17 +1139,20 @@ class SongRepository(MediaSourceRepository):
                 EXISTS (SELECT 1 FROM RecordingPublishers rp WHERE rp.SourceID = m.SourceID) AS has_publisher,
                 EXISTS (SELECT 1 FROM SongAlbums sa WHERE sa.SourceID = m.SourceID) AS has_album,
                 COUNT(DISTINCT sc.CreditID) FILTER (WHERE r.RoleName = 'Performer') > 0 AS has_performer,
-                COUNT(DISTINCT sc.CreditID) FILTER (WHERE r.RoleName = 'Composer') > 0 AS has_composer
+                COUNT(DISTINCT sc.CreditID) FILTER (WHERE r.RoleName = 'Composer') > 0 AS has_composer,
+                jl.JazlerID,
+                {self._AGE_DAYS_SQL}
             FROM MediaSources m
             JOIN Songs s ON m.SourceID = s.SourceID
                 AND m.TypeID = (SELECT TypeID FROM Types WHERE TypeName = 'Song')
                 {deleted_clause}
+            LEFT JOIN JazlerLinks jl ON jl.SourceID = m.SourceID
             LEFT JOIN SongCredits sc ON m.SourceID = sc.SourceID
             LEFT JOIN ArtistNames an ON sc.CreditedNameID = an.NameID AND an.IsDeleted = 0
             LEFT JOIN Roles r ON sc.RoleID = r.RoleID
             LEFT JOIN MediaSourceTags mst ON m.SourceID = mst.SourceID
             LEFT JOIN Tags t ON mst.TagID = t.TagID AND t.IsDeleted = 0
-            WHERE {id_filter} {live_clause} {original_clause}
+            WHERE {id_filter} {live_clause} {original_clause} {jazler_clause}
             GROUP BY m.SourceID
         """
 
@@ -1155,4 +1183,7 @@ class SongRepository(MediaSourceRepository):
             year=row["RecordingYear"],
             isrc=row["ISRC"],
             estimated_original_path=row["OriginPath"],
+            jazler_id=row["JazlerID"],
+            jazler_path=row["JazlerPath"],
+            age_days=row["age_days"],
         )

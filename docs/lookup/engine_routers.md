@@ -66,7 +66,7 @@ Bare view of a soft-deleted song (rejected or plain-deleted) — no credits/albu
 
 ### async def filter_songs() -> SongFilterResultView
 **HTTP**: `GET /api/v1/songs/filter?genres=Jazz&genres=Rock&all_of=genres&not_tags=Jezik:English&live=false`
-- Filters songs by sidebar criteria. Accepts repeated query params for each category, `not_<category>` to leave values out, `all_of` per section, and `live` / `has_original` as true/false.
+- Filters songs by sidebar criteria. Accepts repeated query params for each category, `not_<category>` to leave values out, `all_of` per section, and `live` / `has_original` / `in_jazler` as true/false.
 - Sections AND together; inside a section "any of" unless named in `all_of`. An `all_of` key that cannot switch (years, decades, statuses, anything not in `FILTER_ALL_OF_SECTIONS` or `tag:<Category>`) returns 422.
 - `statuses` accepts: `not_done`, `ready_to_finalize`, `missing_data`, `done`, `deleted`.
 - Returns `SongFilterResultView`: `{songs: List[SongSlimView], hidden: int}`. `hidden` = songs the search text alone would show that the filters leave out (0 without `q` or without a filter).

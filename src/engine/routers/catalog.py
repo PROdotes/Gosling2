@@ -90,6 +90,7 @@ async def filter_songs(
     all_of: Optional[List[str]] = Query(default=None),
     live: Optional[bool] = None,
     has_original: Optional[bool] = None,
+    in_jazler: Optional[bool] = None,
     q: Optional[str] = None,
     service: CatalogService = Depends(_get_service),
 ) -> SongFilterResultView:
@@ -99,7 +100,7 @@ async def filter_songs(
 
     Sections AND together. Inside a section, values are "any of" unless the
     section key is in all_of. not_* values are always left out. live /
-    has_original: true = must be, false = must not be, omitted = either."""
+    has_original / in_jazler: true = must be, false = must not be, omitted = either."""
     for key in all_of or []:
         if key not in FILTER_ALL_OF_SECTIONS and not key.startswith(
             FILTER_TAG_SECTION_PREFIX
@@ -129,6 +130,7 @@ async def filter_songs(
         all_of=all_of,
         live=live,
         has_original=has_original,
+        in_jazler=in_jazler,
         q=q,
     )
     return SongFilterResultView(

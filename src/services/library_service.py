@@ -348,6 +348,7 @@ class LibraryService:
         all_of: Optional[List[str]] = None,
         live: Optional[bool] = None,
         has_original: Optional[bool] = None,
+        in_jazler: Optional[bool] = None,
         q: Optional[str] = None,
     ) -> dict:
         """Filter songs by sidebar criteria.
@@ -381,10 +382,14 @@ class LibraryService:
             all_of=all_of,
             live=live,
             has_original=has_original,
+            in_jazler=in_jazler,
             q=q_search,
         )
         has_filter = (
-            any(values.values()) or live is not None or has_original is not None
+            any(values.values())
+            or live is not None
+            or has_original is not None
+            or in_jazler is not None
         )
         hidden = 0
         if q_search and has_filter:
