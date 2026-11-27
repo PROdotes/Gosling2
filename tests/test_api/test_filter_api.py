@@ -88,6 +88,30 @@ class TestGetFilterValues:
         assert "Era" in cats and "90s" in cats["Era"]
         assert "Mood" in cats and "Energetic" in cats["Mood"]
 
+    def test_statuses_param_scopes_filter_values(self, api):
+        data = api.get(
+            "/api/v1/songs/filter-values", params={"statuses": "not_done"}
+        ).json()
+        assert set(data["genres"]) == {"Alt Rock", "Grunge"}
+        assert data["artists"] == []
+        assert data["publishers"] == []
+
+    def test_statuses_with_query_combines_both(self, api):
+        data = api.get(
+            "/api/v1/songs/filter-values",
+            params={"q": "rock", "statuses": "not_done"},
+        ).json()
+        assert data["genres"] == ["Alt Rock"]
+        assert data["artists"] == []
+
+    def test_multiple_statuses_union_filter_values(self, api):
+        all_data = api.get("/api/v1/songs/filter-values").json()
+        both_data = api.get(
+            "/api/v1/songs/filter-values",
+            params=[("statuses", "done"), ("statuses", "not_done")],
+        ).json()
+        assert both_data == all_data
+
 
 # ---------------------------------------------------------------------------
 # GET /api/v1/songs/filter — response shape

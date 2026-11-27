@@ -201,9 +201,11 @@ class CatalogService:
         """Slim reversed album-credit lookup from identity."""
         return self._library_service.get_albums_slim_by_identity(identity_id)
 
-    def get_filter_values(self, q: str = "") -> dict:
-        """Returns all distinct filter sidebar values, optionally filtered by query."""
-        return self._library_service.get_filter_values(q=q)
+    def get_filter_values(
+        self, q: str = "", statuses: Optional[List[str]] = None
+    ) -> dict:
+        """Returns all distinct filter sidebar values, optionally filtered by query and statuses."""
+        return self._library_service.get_filter_values(q=q, statuses=statuses)
 
     def filter_songs_slim(
         self,

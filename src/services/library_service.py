@@ -314,13 +314,17 @@ class LibraryService:
             )
             return rows
 
-    def get_filter_values(self, q: str = "") -> dict:
-        """Returns all distinct filter sidebar values, optionally filtered by query."""
+    def get_filter_values(
+        self, q: str = "", statuses: Optional[List[str]] = None
+    ) -> dict:
+        """Returns all distinct filter sidebar values, optionally filtered by query and statuses."""
         if q:
             q_search = normalize_for_search(q)
             q_raw = q.lower()
-            return self._song_repo.get_filter_values(q_search=q_search, q_raw=q_raw)
-        return self._song_repo.get_filter_values()
+            return self._song_repo.get_filter_values(
+                q_search=q_search, q_raw=q_raw, statuses=statuses
+            )
+        return self._song_repo.get_filter_values(statuses=statuses)
 
     def filter_songs_slim(
         self,

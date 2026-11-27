@@ -662,10 +662,32 @@ class SongRepository(MediaSourceRepository):
         )
         return result
 
+    @staticmethod
+    def _status_union_sql(statuses: Optional[List[str]]) -> Optional[str]:
+        """Build a UNION subquery of MediaSources.SourceID matching the given status keys."""
+        if not statuses:
+            return None
+        status_map = {
+            "done": f"m.IsDeleted = 0 AND m.ProcessingStatus = {ProcessingStatus.REVIEWED}",
+            "not_done": f"m.IsDeleted = 0 AND m.ProcessingStatus != {ProcessingStatus.REVIEWED}",
+            "missing_data": f"m.IsDeleted = 0 AND ({BLOCKER_SQL})",
+            "ready_to_finalize": f"m.IsDeleted = 0 AND m.ProcessingStatus != {ProcessingStatus.REVIEWED} AND {NO_BLOCKER_SQL}",
+            "deleted": "m.IsDeleted = 1",
+        }
+        status_sqs = [
+            f"SELECT m.SourceID FROM MediaSources m LEFT JOIN Songs s ON m.SourceID = s.SourceID WHERE {status_map[s]}"
+            for s in statuses
+            if s in status_map
+        ]
+        if not status_sqs:
+            return None
+        return " UNION ".join(status_sqs)
+
     def get_filter_values(
         self,
         q_search: Optional[str] = None,
         q_raw: Optional[str] = None,
+        statuses: Optional[List[str]] = None,
         conn: Optional[sqlite3.Connection] = None,
     ) -> dict:
         """
@@ -674,11 +696,14 @@ class SongRepository(MediaSourceRepository):
 
         q_search: normalized (lowercase ASCII) query — used with _Search shadow columns.
         q_raw:    raw lowercase query — used as LOWER(col) fallback where no shadow exists.
-        Both are None when returning all values (no filtering).
+        statuses: optional list of status keys ('not_done', 'done', etc.) to scope values.
+        Both query args are None when returning all values (no text filtering).
         """
         filtering = bool(q_search)
         sq = f"%{q_search}%" if q_search else None
         rq = f"%{q_raw}%" if q_raw else None
+        status_sq = self._status_union_sql(statuses)
+        m_scope = f"m.SourceID IN ({status_sq})" if status_sq else "m.IsDeleted = 0"
 
         def _run(c):
             c.row_factory = sqlite3.Row
@@ -688,142 +713,142 @@ class SongRepository(MediaSourceRepository):
 
             if filtering:
                 artists = fetch(
-                    """
+                    f"""
                     SELECT DISTINCT an.DisplayName AS val
                     FROM ArtistNames an
                     JOIN SongCredits sc ON an.NameID = sc.CreditedNameID
                     JOIN Roles r ON sc.RoleID = r.RoleID
                     JOIN MediaSources m ON sc.SourceID = m.SourceID
-                    WHERE r.RoleName = 'Performer' AND an.IsDeleted = 0 AND m.IsDeleted = 0
+                    WHERE r.RoleName = 'Performer' AND an.IsDeleted = 0 AND {m_scope}
                       AND an.DisplayName_Search LIKE ?
                     ORDER BY an.DisplayName
                     """,
                     (sq,),
                 )
                 contributors = fetch(
-                    """
+                    f"""
                     SELECT DISTINCT an.DisplayName AS val
                     FROM ArtistNames an
                     JOIN SongCredits sc ON an.NameID = sc.CreditedNameID
                     JOIN MediaSources m ON sc.SourceID = m.SourceID
-                    WHERE an.IsDeleted = 0 AND m.IsDeleted = 0
+                    WHERE an.IsDeleted = 0 AND {m_scope}
                       AND an.DisplayName_Search LIKE ?
                     ORDER BY an.DisplayName
                     """,
                     (sq,),
                 )
                 years = fetch(
-                    """
+                    f"""
                     SELECT DISTINCT s.RecordingYear AS val
                     FROM Songs s
                     JOIN MediaSources m ON s.SourceID = m.SourceID
-                    WHERE s.RecordingYear IS NOT NULL AND m.IsDeleted = 0
+                    WHERE s.RecordingYear IS NOT NULL AND {m_scope}
                       AND CAST(s.RecordingYear AS TEXT) LIKE ?
                     ORDER BY s.RecordingYear DESC
                     """,
                     (rq,),
                 )
                 decades = fetch(
-                    """
+                    f"""
                     SELECT DISTINCT (s.RecordingYear / 10) * 10 AS val
                     FROM Songs s
                     JOIN MediaSources m ON s.SourceID = m.SourceID
-                    WHERE s.RecordingYear IS NOT NULL AND m.IsDeleted = 0
+                    WHERE s.RecordingYear IS NOT NULL AND {m_scope}
                       AND CAST((s.RecordingYear / 10) * 10 AS TEXT) LIKE ?
                     ORDER BY val DESC
                     """,
                     (rq,),
                 )
                 genres = fetch(
-                    """
+                    f"""
                     SELECT DISTINCT t.TagName AS val
                     FROM Tags t
                     JOIN MediaSourceTags mst ON t.TagID = mst.TagID
                     JOIN MediaSources m ON mst.SourceID = m.SourceID
-                    WHERE t.TagCategory = 'Genre' AND t.IsDeleted = 0 AND m.IsDeleted = 0
+                    WHERE t.TagCategory = 'Genre' AND t.IsDeleted = 0 AND {m_scope}
                       AND LOWER(t.TagName) LIKE ?
                     ORDER BY t.TagName
                     """,
                     (rq,),
                 )
                 albums = fetch(
-                    """
+                    f"""
                     SELECT DISTINCT a.AlbumTitle AS val
                     FROM Albums a
                     JOIN SongAlbums sa ON a.AlbumID = sa.AlbumID
                     JOIN MediaSources m ON sa.SourceID = m.SourceID
-                    WHERE a.IsDeleted = 0 AND m.IsDeleted = 0
+                    WHERE a.IsDeleted = 0 AND {m_scope}
                       AND a.AlbumTitle_Search LIKE ?
                     ORDER BY a.AlbumTitle
                     """,
                     (sq,),
                 )
                 publishers = fetch(
-                    """
+                    f"""
                     SELECT DISTINCT p.PublisherName AS val
                     FROM Publishers p
                     JOIN RecordingPublishers rp ON p.PublisherID = rp.PublisherID
                     JOIN MediaSources m ON rp.SourceID = m.SourceID
-                    WHERE p.IsDeleted = 0 AND m.IsDeleted = 0
+                    WHERE p.IsDeleted = 0 AND {m_scope}
                       AND LOWER(p.PublisherName) LIKE ?
                     ORDER BY p.PublisherName
                     """,
                     (rq,),
                 )
             else:
-                artists = fetch("""
+                artists = fetch(f"""
                     SELECT DISTINCT an.DisplayName AS val
                     FROM ArtistNames an
                     JOIN SongCredits sc ON an.NameID = sc.CreditedNameID
                     JOIN Roles r ON sc.RoleID = r.RoleID
                     JOIN MediaSources m ON sc.SourceID = m.SourceID
-                    WHERE r.RoleName = 'Performer' AND an.IsDeleted = 0 AND m.IsDeleted = 0
+                    WHERE r.RoleName = 'Performer' AND an.IsDeleted = 0 AND {m_scope}
                     ORDER BY an.DisplayName
                     """)
-                contributors = fetch("""
+                contributors = fetch(f"""
                     SELECT DISTINCT an.DisplayName AS val
                     FROM ArtistNames an
                     JOIN SongCredits sc ON an.NameID = sc.CreditedNameID
                     JOIN MediaSources m ON sc.SourceID = m.SourceID
-                    WHERE an.IsDeleted = 0 AND m.IsDeleted = 0
+                    WHERE an.IsDeleted = 0 AND {m_scope}
                     ORDER BY an.DisplayName
                     """)
-                years = fetch("""
+                years = fetch(f"""
                     SELECT DISTINCT s.RecordingYear AS val
                     FROM Songs s
                     JOIN MediaSources m ON s.SourceID = m.SourceID
-                    WHERE s.RecordingYear IS NOT NULL AND m.IsDeleted = 0
+                    WHERE s.RecordingYear IS NOT NULL AND {m_scope}
                     ORDER BY s.RecordingYear DESC
                     """)
-                decades = fetch("""
+                decades = fetch(f"""
                     SELECT DISTINCT (s.RecordingYear / 10) * 10 AS val
                     FROM Songs s
                     JOIN MediaSources m ON s.SourceID = m.SourceID
-                    WHERE s.RecordingYear IS NOT NULL AND m.IsDeleted = 0
+                    WHERE s.RecordingYear IS NOT NULL AND {m_scope}
                     ORDER BY val DESC
                     """)
-                genres = fetch("""
+                genres = fetch(f"""
                     SELECT DISTINCT t.TagName AS val
                     FROM Tags t
                     JOIN MediaSourceTags mst ON t.TagID = mst.TagID
                     JOIN MediaSources m ON mst.SourceID = m.SourceID
-                    WHERE t.TagCategory = 'Genre' AND t.IsDeleted = 0 AND m.IsDeleted = 0
+                    WHERE t.TagCategory = 'Genre' AND t.IsDeleted = 0 AND {m_scope}
                     ORDER BY t.TagName
                     """)
-                albums = fetch("""
+                albums = fetch(f"""
                     SELECT DISTINCT a.AlbumTitle AS val
                     FROM Albums a
                     JOIN SongAlbums sa ON a.AlbumID = sa.AlbumID
                     JOIN MediaSources m ON sa.SourceID = m.SourceID
-                    WHERE a.IsDeleted = 0 AND m.IsDeleted = 0
+                    WHERE a.IsDeleted = 0 AND {m_scope}
                     ORDER BY a.AlbumTitle
                     """)
-                publishers = fetch("""
+                publishers = fetch(f"""
                     SELECT DISTINCT p.PublisherName AS val
                     FROM Publishers p
                     JOIN RecordingPublishers rp ON p.PublisherID = rp.PublisherID
                     JOIN MediaSources m ON rp.SourceID = m.SourceID
-                    WHERE p.IsDeleted = 0 AND m.IsDeleted = 0
+                    WHERE p.IsDeleted = 0 AND {m_scope}
                     ORDER BY p.PublisherName
                     """)
 
@@ -840,28 +865,28 @@ class SongRepository(MediaSourceRepository):
             # Dynamic tag categories (all except Genre, which is promoted above)
             if filtering:
                 other_tags_rows = c.execute(
-                    """
+                    f"""
                     SELECT DISTINCT t.TagCategory AS cat, t.TagName AS val
                     FROM Tags t
                     JOIN MediaSourceTags mst ON t.TagID = mst.TagID
                     JOIN MediaSources m ON mst.SourceID = m.SourceID
                     WHERE t.TagCategory IS NOT NULL
                       AND LOWER(t.TagCategory) != 'genre'
-                      AND t.IsDeleted = 0 AND m.IsDeleted = 0
+                      AND t.IsDeleted = 0 AND {m_scope}
                       AND (LOWER(t.TagName) LIKE ? OR LOWER(t.TagCategory) LIKE ?)
                     ORDER BY t.TagCategory, t.TagName
                     """,
                     (rq, rq),
                 ).fetchall()
             else:
-                other_tags_rows = c.execute("""
+                other_tags_rows = c.execute(f"""
                     SELECT DISTINCT t.TagCategory AS cat, t.TagName AS val
                     FROM Tags t
                     JOIN MediaSourceTags mst ON t.TagID = mst.TagID
                     JOIN MediaSources m ON mst.SourceID = m.SourceID
                     WHERE t.TagCategory IS NOT NULL
                       AND LOWER(t.TagCategory) != 'genre'
-                      AND t.IsDeleted = 0 AND m.IsDeleted = 0
+                      AND t.IsDeleted = 0 AND {m_scope}
                     ORDER BY t.TagCategory, t.TagName
                     """).fetchall()
 
@@ -1028,21 +1053,9 @@ class SongRepository(MediaSourceRepository):
         # status carries its own "m.IsDeleted = 0" so the outer join can stay tight
         # unless "deleted" is explicitly requested (see include_deleted below).
         include_deleted = bool(statuses and "deleted" in statuses)
-        if statuses:
-            status_map = {
-                "done": f"m.IsDeleted = 0 AND m.ProcessingStatus = {ProcessingStatus.REVIEWED}",
-                "not_done": f"m.IsDeleted = 0 AND m.ProcessingStatus != {ProcessingStatus.REVIEWED}",
-                "missing_data": f"m.IsDeleted = 0 AND ({BLOCKER_SQL})",
-                "ready_to_finalize": f"m.IsDeleted = 0 AND m.ProcessingStatus != {ProcessingStatus.REVIEWED} AND {NO_BLOCKER_SQL}",
-                "deleted": "m.IsDeleted = 1",
-            }
-            status_sqs = [
-                f"SELECT m.SourceID FROM MediaSources m LEFT JOIN Songs s ON m.SourceID = s.SourceID WHERE {status_map[s]}"
-                for s in statuses
-                if s in status_map
-            ]
-            if status_sqs:
-                clauses.append("m.SourceID IN (" + " UNION ".join(status_sqs) + ")")
+        status_sq = self._status_union_sql(statuses)
+        if status_sq:
+            clauses.append(f"m.SourceID IN ({status_sq})")
 
         id_filter = " AND ".join(clauses) if clauses else "1=1"
 

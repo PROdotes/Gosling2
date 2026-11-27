@@ -126,19 +126,21 @@ export class FilterSidebarHandler {
             if (sidebar) sidebar.style.display = "flex";
         }
         this._collapsed = {}; // { sectionKey: bool }
+        this._lastQuery = "";
     }
 
     // ─── INIT ─────────────────────────────────────────────────────────────────
 
-    async load(query = "") {
+    async load(query = "", { apply = true } = {}) {
+        this._lastQuery = query;
         try {
-            const result = await getFilterValues(query);
+            const result = await getFilterValues(query, this._active.statuses);
             if (result === ABORTED) {
                 return;
             }
             this._filterValues = result;
             this._render();
-            if (!query && this.hasActiveFilters()) {
+            if (apply && !query && this.hasActiveFilters()) {
                 this._applyFilters();
             }
         } catch (err) {
@@ -234,11 +236,15 @@ export class FilterSidebarHandler {
     }
 
     clearAll() {
+        const hadStatuses = this._active.statuses.length > 0;
         this._active = emptyIncluded();
         this._excluded = emptyExcluded();
         this._library = emptyLibrary();
         this._render();
         this._applyFilters();
+        if (hadStatuses) {
+            this.load(this._lastQuery, { apply: false });
+        }
     }
 
     // ─── CLICK HANDLER ────────────────────────────────────────────────────────
@@ -285,9 +291,13 @@ export class FilterSidebarHandler {
         // Whole chip removes the value
         const chip = target.closest(".filter-chip");
         if (chip) {
-            this._clearValue(chip.dataset.filterKey, chip.dataset.filterValue, chip.dataset.filterCat);
+            const key = chip.dataset.filterKey;
+            this._clearValue(key, chip.dataset.filterValue, chip.dataset.filterCat);
             this._render();
             this._applyFilters();
+            if (key === "statuses") {
+                this.load(this._lastQuery, { apply: false });
+            }
             return;
         }
 
@@ -311,6 +321,9 @@ export class FilterSidebarHandler {
             }
             this._render();
             this._applyFilters();
+            if (key === "statuses") {
+                this.load(this._lastQuery, { apply: false });
+            }
         }
     }
 

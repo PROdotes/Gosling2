@@ -24,6 +24,7 @@ populated_db reference (filter-relevant data):
     tag_categories: {Era: [90s], Jezik: [English], Mood: [Energetic], Style: [Electronic]}
 """
 
+import sqlite3
 import pytest
 from src.data.song_repository import SongRepository
 
@@ -108,6 +109,51 @@ class TestGetFilterValues:
         assert "Mood" in cats and "Energetic" in cats["Mood"]
         assert "Style" in cats and "Electronic" in cats["Style"]
         assert "Jezik" in cats and "English" in cats["Jezik"]
+
+    def test_statuses_not_done_scopes_values(self, repo):
+        # Songs 7 & 9 are not_done; only song 9 has Genre tags (Grunge, Alt Rock),
+        # and neither has artists, years, albums, publishers, or non-Genre tags.
+        fv = repo.get_filter_values(statuses=["not_done"])
+        assert set(fv["genres"]) == {"Alt Rock", "Grunge"}
+        assert "Rock" not in fv["genres"]
+        assert fv["artists"] == []
+        assert fv["years"] == []
+        assert fv["publishers"] == []
+        assert fv["tag_categories"] == {}
+
+    def test_statuses_done_excludes_not_done_only_values(self, repo):
+        fv_done = repo.get_filter_values(statuses=["done"])
+        # Alt Rock belongs only to not_done song 9
+        assert "Alt Rock" not in fv_done["genres"]
+        assert set(fv_done["genres"]) == {"Grunge", "Rock"}
+        assert "Nirvana" in fv_done["artists"]
+
+    def test_statuses_with_query_combines_both(self, repo):
+        fv = repo.get_filter_values(
+            q_search="rock", q_raw="rock", statuses=["not_done"]
+        )
+        assert fv["genres"] == ["Alt Rock"]
+        assert fv["artists"] == []
+
+    def test_statuses_multiple_unions_values(self, repo):
+        fv_all = repo.get_filter_values()
+        fv_both = repo.get_filter_values(statuses=["done", "not_done"])
+        assert fv_both == fv_all
+
+    def test_statuses_deleted_scopes_to_soft_deleted(self, populated_db):
+        with sqlite3.connect(populated_db) as conn:
+            conn.execute("UPDATE MediaSources SET IsDeleted = 1 WHERE SourceID = 1")
+            conn.commit()
+        repo = SongRepository(populated_db)
+        fv_deleted = repo.get_filter_values(statuses=["deleted"])
+        assert fv_deleted["artists"] == ["Nirvana"]
+        assert fv_deleted["years"] == [1991]
+        assert fv_deleted["publishers"] == ["DGC Records"]
+        assert fv_deleted["albums"] == ["Nevermind"]
+        assert fv_deleted["genres"] == ["Grunge"]
+        fv_active = repo.get_filter_values()
+        assert "Nirvana" not in fv_active["artists"]
+        assert fv_active["publishers"] == []
 
 
 # ---------------------------------------------------------------------------

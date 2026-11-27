@@ -58,11 +58,12 @@ def _get_service() -> CatalogService:
 @router.get("/songs/filter-values")
 async def get_filter_values(
     q: str = "",
+    statuses: Optional[List[str]] = Query(default=None),
     service: CatalogService = Depends(_get_service),
 ) -> dict:
-    """Returns all distinct values for the filter sidebar, optionally filtered by search query.
+    """Returns all distinct values for the filter sidebar, optionally filtered by search query and statuses.
     locked_modes lists the sections whose any-of / all-of mode never changes."""
-    values = service.get_filter_values(q=q)
+    values = service.get_filter_values(q=q, statuses=statuses)
     values["locked_modes"] = FILTER_LOCKED_MODES
     return values
 

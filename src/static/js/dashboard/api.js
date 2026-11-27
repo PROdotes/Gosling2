@@ -702,9 +702,13 @@ export function deleteStagingOrphan(filePath) {
     );
 }
 
-export function getFilterValues(q = "") {
-    const url = q
-        ? `/api/v1/songs/filter-values?q=${encodeURIComponent(q)}`
+export function getFilterValues(q = "", statuses = []) {
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    for (const s of statuses) params.append("statuses", s);
+    const qs = params.toString();
+    const url = qs
+        ? `/api/v1/songs/filter-values?${qs}`
         : "/api/v1/songs/filter-values";
     return runSearch("filter-values", url);
 }
