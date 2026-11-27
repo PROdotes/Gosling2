@@ -30,7 +30,8 @@
         "funk",
         "blues",
         "reggae",
-        "latin"
+        "latin",
+        "atmospheric"
       ],
       "target_path": "{genre}/{artist} - {title}"
     },
