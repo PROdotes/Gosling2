@@ -1,4 +1,15 @@
-from src.services.filename_parser import parse_with_pattern
+import json
+
+import pytest
+
+from src.engine import config
+from src.services.filename_parser import (
+    add_parser_preset,
+    delete_parser_preset,
+    derive_preset_label,
+    load_parser_config,
+    parse_with_pattern,
+)
 
 
 class TestFilenameParserPattern:
@@ -74,3 +85,56 @@ class TestFilenameParserPattern:
         pattern = "{Artist} - {Title}"
         result = parse_with_pattern(filename, pattern)
         assert result == {"Artist": "Oliver", "Title": "Cezanj - Extra Content"}
+
+
+class TestFilenameParserPresets:
+    def test_derive_preset_label(self):
+        assert derive_preset_label("{Artist} - {Title}") == "Artist - Title"
+        assert (
+            derive_preset_label("{Artist} - {Title} ({Ignore})")
+            == "Artist - Title (...)"
+        )
+        assert (
+            derive_preset_label("{Album}_{Title}_{Artist}_{Publisher}")
+            == "Album_Title_Artist_Publisher"
+        )
+
+    def test_load_missing_file_returns_empty_config(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(config, "PARSER_PRESETS_PATH", tmp_path / "missing.json")
+        assert load_parser_config() == {"tokens": [], "presets": []}
+
+    def test_add_and_delete_preset_round_trip(self, tmp_path, monkeypatch):
+        presets_path = tmp_path / "parser_presets.json"
+        presets_path.write_text(
+            json.dumps(
+                {
+                    "tokens": [{"label": "Artist", "code": "{Artist}"}],
+                    "presets": [],
+                }
+            ),
+            encoding="utf-8",
+        )
+        monkeypatch.setattr(config, "PARSER_PRESETS_PATH", presets_path)
+
+        after_add = add_parser_preset("  {Artist} - {Title}  ")
+        assert after_add["presets"] == [
+            {"label": "Artist - Title", "value": "{Artist} - {Title}"}
+        ]
+
+        with pytest.raises(ValueError, match="already exists"):
+            add_parser_preset("{Artist} - {Title}")
+
+        after_delete = delete_parser_preset("{Artist} - {Title}")
+        assert after_delete["presets"] == []
+        assert after_delete["tokens"] == [{"label": "Artist", "code": "{Artist}"}]
+
+        with pytest.raises(LookupError, match="not found"):
+            delete_parser_preset("{Artist} - {Title}")
+
+    def test_add_preset_requires_token(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(
+            config, "PARSER_PRESETS_PATH", tmp_path / "parser_presets.json"
+        )
+        with pytest.raises(ValueError, match="token"):
+            add_parser_preset("no tokens here")
+        assert not config.PARSER_PRESETS_PATH.exists()

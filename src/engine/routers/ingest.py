@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException, UploadFile, File
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
+from pydantic import BaseModel
 import json
 import asyncio
 
@@ -20,6 +21,11 @@ from src.models.view_models import (
 )
 from src.services.catalog_service import CatalogService
 from src.services.converter import convert_to_mp3
+from src.services.filename_parser import (
+    add_parser_preset,
+    delete_parser_preset,
+    load_parser_config,
+)
 from src.services.logger import logger
 from src.services.mutation_coordinator import MutationCoordinator
 from src.engine.routers.mutation_models import (
@@ -34,7 +40,6 @@ from src.engine.config import (
     get_downloads_folder,
     get_db_path,
     ProcessingStatus,
-    PARSER_PRESETS_PATH,
 )
 from src.services.filing_service import is_same_file
 from src.utils.audio_hash import calculate_audio_hash
@@ -129,13 +134,33 @@ async def _stream_ingestion(service, work_items):
         yield f"{json.dumps({'error': str(e)})}\n"
 
 
+class ParserPresetCreate(BaseModel):
+    value: str
+    label: Optional[str] = None
+
+
 @router.get("/parser-config")
 async def get_parser_config():
     """Retrieve dynamic tokens and presets for the Filename Parser."""
-    if not PARSER_PRESETS_PATH.exists():
-        return {"tokens": [], "presets": []}
-    with open(PARSER_PRESETS_PATH, "r") as f:
-        return json.load(f)
+    return load_parser_config()
+
+
+@router.post("/parser-config/presets")
+async def create_parser_preset(body: ParserPresetCreate):
+    """Add a new preset to parser_presets.json and return the updated config."""
+    try:
+        return add_parser_preset(body.value, body.label)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.delete("/parser-config/presets")
+async def remove_parser_preset(value: str):
+    """Delete a preset matching `value` from parser_presets.json and return the updated config."""
+    try:
+        return delete_parser_preset(value)
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
 
 
 @router.get("/downloads-folder")

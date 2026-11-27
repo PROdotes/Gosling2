@@ -247,7 +247,15 @@ Bare view of a soft-deleted song (rejected or plain-deleted) — no credits/albu
 
 ### async def get_parser_config() -> dict
 **HTTP**: `GET /api/v1/ingest/parser-config`
-- Retrieve dynamic tokens and presets for the Filename Parser.
+- Retrieve dynamic tokens and presets for the Filename Parser via `load_parser_config()`.
+
+### async def create_parser_preset(body: ParserPresetCreate) -> dict
+**HTTP**: `POST /api/v1/ingest/parser-config/presets`
+- Appends a new `{value, label?}` preset to `json/parser_presets.json` via `add_parser_preset()` and returns the updated `{tokens, presets}` config. 400 on invalid/duplicate pattern.
+
+### async def remove_parser_preset(value: str) -> dict
+**HTTP**: `DELETE /api/v1/ingest/parser-config/presets?value=...`
+- Removes the preset matching `value` from `json/parser_presets.json` via `delete_parser_preset()` and returns the updated `{tokens, presets}` config. 404 if not found.
 
 ### async def get_downloads_folder_json() -> JSONResponse
 **HTTP**: `GET /api/v1/ingest/downloads-folder`

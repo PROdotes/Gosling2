@@ -1,5 +1,5 @@
 /**
- * Filename Parser Modal — Extracts metadata from filenames in bulk using patterns.
+ * Filename Parser Modal -- Extracts metadata from filenames using tokenized patterns.
  *
  * Usage:
  *   openFilenameParserModal({
@@ -8,18 +8,76 @@
  *   });
  */
 
-import { applyFilenameParsing, previewFilenameParsing, mutate } from "../api.js";
-import { escapeHtml, wasMousedownInside } from "./utils.js";
+import {
+    addParserPreset,
+    applyFilenameParsing,
+    deleteParserPreset,
+    fetchParserConfig,
+    mutate,
+    previewFilenameParsing,
+} from "../api.js";
 import { createModalLifecycle } from "./modal_lifecycle.js";
+import { showToast } from "./toast.js";
+import { escapeHtml, wasMousedownInside } from "./utils.js";
+
+// ---------------------------------------------------------------------------
+// Pure Helpers (unit-tested)
+// ---------------------------------------------------------------------------
+
+export function getPresetControlsState(patternValue, presets) {
+    const raw = patternValue || "";
+    const trimmed = raw.trim();
+    const matched = presets.some((p) => p.value === trimmed);
+    return {
+        clearHidden: raw.length === 0,
+        matchedPresetValue: matched ? trimmed : "",
+        canSave: Boolean(trimmed) && !matched,
+        canDelete: matched,
+    };
+}
+
+export function renderPresetsOptions(selectEl, presets, selectedValue = "") {
+    selectEl.innerHTML =
+        `<option value="">(Select Preset)</option>` +
+        presets
+            .map(
+                (p) =>
+                    `<option value="${escapeHtml(p.value)}">${escapeHtml(p.label)}</option>`,
+            )
+            .join("");
+    selectEl.value = presets.some((p) => p.value === selectedValue)
+        ? selectedValue
+        : "";
+}
+
+export function renderTokenChips(containerEl, tokens) {
+    containerEl.innerHTML = tokens
+        .map(
+            (t) => `
+        <button type="button" class="token-chip ${t.code === "{Ignore}" ? "ignore" : ""}"
+                data-code="${escapeHtml(t.code)}"
+                title="${escapeHtml(t.title || `Add ${t.label}`)}">
+            ${escapeHtml(t.label)}
+        </button>
+    `,
+        )
+        .join("");
+}
+
+// ---------------------------------------------------------------------------
+// DOM & Module State
+// ---------------------------------------------------------------------------
 
 const overlay = document.getElementById("filename-parser-modal");
 const patternInput = document.getElementById("filename-pattern-input");
+const clearBtn = document.getElementById("filename-pattern-clear");
 const presetSelect = document.getElementById("filename-preset-select");
+const savePresetBtn = document.getElementById("filename-preset-save-btn");
+const deletePresetBtn = document.getElementById("filename-preset-delete-btn");
 const tokenContainer = document.getElementById("filename-parser-tokens");
 const previewThead = document.getElementById("filename-preview-thead");
 const previewTbody = document.getElementById("filename-preview-tbody");
 const applyBtn = document.getElementById("filename-parser-apply-btn");
-const indicator = document.getElementById("pattern-valid-indicator");
 
 let _config = null;
 let _debounceTimer = null;
@@ -33,32 +91,17 @@ let modal;
 // Initialization
 // ---------------------------------------------------------------------------
 
-async function initConfig() {
-    try {
-        const res = await fetch("/api/v1/ingest/parser-config");
-        const data = await res.json();
-        _tokens = data.tokens || [];
-        _presets = data.presets || [];
-
-        renderTokens();
-        renderPresets();
-    } catch (err) {
-        console.error("[ParserModal] Failed to load config:", err);
-    }
+function syncControls() {
+    const state = getPresetControlsState(patternInput.value, _presets);
+    clearBtn.hidden = state.clearHidden;
+    presetSelect.value = state.matchedPresetValue;
+    savePresetBtn.disabled = !state.canSave;
+    savePresetBtn.hidden = state.canDelete;
+    deletePresetBtn.hidden = !state.canDelete;
 }
 
 function renderTokens() {
-    tokenContainer.innerHTML = _tokens
-        .map(
-            (t) => `
-        <button class="token-chip ${t.code === "{Ignore}" ? "ignore" : ""}" 
-                data-code="${t.code}" 
-                title="${t.title || `Add ${t.label}`}">
-            ${t.label}
-        </button>
-    `,
-        )
-        .join("");
+    renderTokenChips(tokenContainer, _tokens);
 
     tokenContainer.querySelectorAll(".token-chip").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -76,40 +119,65 @@ function renderTokens() {
     });
 }
 
-function renderPresets() {
-    presetSelect.innerHTML = `<option value="">(Select Preset)</option>` +
-        _presets.map(p => `
-            <option value="${escapeHtml(p.value)}">${escapeHtml(p.label)}</option>
-        `).join("");
+function applyConfigData(data, selectedValue = patternInput.value.trim()) {
+    _tokens = data.tokens || [];
+    _presets = data.presets || [];
+    renderTokens();
+    renderPresetsOptions(presetSelect, _presets, selectedValue);
+    syncControls();
 }
 
-// Lazy init — only when modal elements are actually in the DOM
+async function initConfig() {
+    try {
+        const data = await fetchParserConfig();
+        applyConfigData(data);
+    } catch (err) {
+        console.error("[ParserModal] Failed to load config:", err);
+    }
+}
+
+// Lazy init -- only when modal elements are actually in the DOM.
 // Guard all module-level DOM work so importing this module in a test
 // environment (where the modal isn't rendered) doesn't crash.
-const _elementsPresent = overlay && patternInput && presetSelect &&
-    tokenContainer && previewThead && previewTbody && applyBtn && indicator;
+const _elementsPresent =
+    overlay &&
+    patternInput &&
+    clearBtn &&
+    presetSelect &&
+    savePresetBtn &&
+    deletePresetBtn &&
+    tokenContainer &&
+    previewThead &&
+    previewTbody &&
+    applyBtn;
 
 if (_elementsPresent) {
     initConfig();
 } else {
-    console.debug("[ParserModal] Modal elements not in DOM — deferring init");
+    console.debug("[ParserModal] Modal elements not in DOM -- deferring init");
 }
 
 // ---------------------------------------------------------------------------
 // Main Logic
 // ---------------------------------------------------------------------------
 
+function renderFilenameHeader() {
+    const firstEntry = _config?.entries?.[0];
+    if (firstEntry?.filename) {
+        previewThead.innerHTML = `<tr><th colspan="2" class="preview-filename" title="${escapeHtml(firstEntry.filename)}">${escapeHtml(firstEntry.filename)}</th></tr>`;
+    } else {
+        previewThead.innerHTML = "";
+    }
+}
+
 async function updatePreview() {
     const pattern = patternInput.value.trim();
     if (!pattern || !_config || _config.entries.length === 0) {
-        previewThead.innerHTML = "";
+        renderFilenameHeader();
         previewTbody.innerHTML = "";
         applyBtn.disabled = true;
-        indicator.textContent = "";
         return;
     }
-
-    indicator.textContent = "⏳";
 
     try {
         const filenames = _config.entries.map((e) => e.filename);
@@ -118,26 +186,12 @@ async function updatePreview() {
         _lastPreview = data.results;
         renderPreviewTable(data.results);
 
-        // Validation indicator
         const successCount = data.results.filter(
             (r) => Object.keys(r.metadata).length > 0,
         ).length;
-        if (successCount === data.results.length) {
-            indicator.textContent = "✓";
-            indicator.style.color = "var(--success)";
-        } else if (successCount > 0) {
-            indicator.textContent = "⚠";
-            indicator.style.color = "var(--warning)";
-        } else {
-            indicator.textContent = "✕";
-            indicator.style.color = "var(--danger)";
-        }
-
         applyBtn.disabled = successCount === 0;
     } catch (err) {
         console.error("Preview failed:", err);
-        indicator.textContent = "✕";
-        indicator.style.color = "var(--danger)";
         applyBtn.disabled = true;
     }
 }
@@ -176,20 +230,56 @@ function renderPreviewTable(results) {
 
 if (_elementsPresent) {
     patternInput.addEventListener("input", () => {
+        syncControls();
         clearTimeout(_debounceTimer);
         _debounceTimer = setTimeout(updatePreview, 300);
+    });
 
-        // Update Preset Select if it matches
-        presetSelect.value = Array.from(presetSelect.options).some(
-            (o) => o.value === patternInput.value,
-        )
-            ? patternInput.value
-            : "";
+    clearBtn.addEventListener("click", () => {
+        clearTimeout(_debounceTimer);
+        patternInput.value = "";
+        syncControls();
+        updatePreview();
+        patternInput.focus();
     });
 
     presetSelect.addEventListener("change", () => {
         patternInput.value = presetSelect.value;
-        patternInput.dispatchEvent(new Event("input"));
+        syncControls();
+        clearTimeout(_debounceTimer);
+        updatePreview();
+    });
+
+    savePresetBtn.addEventListener("click", async () => {
+        const value = patternInput.value.trim();
+        if (!value) return;
+
+        savePresetBtn.disabled = true;
+        try {
+            const data = await addParserPreset(value);
+            applyConfigData(data, value);
+            showToast("Preset saved", "success");
+        } catch (err) {
+            showToast(err.message || "Failed to save preset", "error");
+            syncControls();
+        }
+    });
+
+    deletePresetBtn.addEventListener("click", async () => {
+        const value = presetSelect.value;
+        if (!value) return;
+
+        deletePresetBtn.disabled = true;
+        try {
+            const data = await deleteParserPreset(value);
+            applyConfigData(data, "");
+            showToast("Preset deleted", "success");
+        } catch (err) {
+            showToast(err.message || "Failed to delete preset", "error");
+        } finally {
+            deletePresetBtn.disabled = false;
+            syncControls();
+        }
     });
 
     applyBtn.addEventListener("click", async () => {
@@ -210,9 +300,16 @@ if (_elementsPresent) {
 
             const payload = await applyFilenameParsing(items, pattern);
             if (!payload.add?.length && !payload.update?.length) {
-                throw new Error("No actionable fields extracted. Use tokens: Artist, Title, Year, BPM, ISRC, Genre, Publisher.");
+                throw new Error(
+                    "No actionable fields extracted. Use tokens: Artist, Title, Year, BPM, ISRC, Genre, Publisher.",
+                );
             }
-            await mutate(payload);
+            const result = await mutate(payload);
+            if (result?.warnings?.length) {
+                for (const w of result.warnings) {
+                    showToast(w.error || w.message || "Warning during update", "warning");
+                }
+            }
             closeFilenameParserModal();
             if (onApply) await onApply();
         } catch (err) {
@@ -223,7 +320,7 @@ if (_elementsPresent) {
         }
     });
 
-    // ─── Modal Lifecycle ──────────────────────────────────────────
+    // --- Modal Lifecycle ---
 
     modal = createModalLifecycle(overlay, {
         onOpen: (config) => {
@@ -231,30 +328,26 @@ if (_elementsPresent) {
             applyBtn.disabled = true;
             applyBtn.textContent = "Apply Metadata";
 
-            const firstEntry = config.entries?.[0];
-            if (firstEntry?.filename) {
-                previewThead.innerHTML = `<tr><th colspan="2" class="preview-filename" title="${escapeHtml(firstEntry.filename)}">${escapeHtml(firstEntry.filename)}</th></tr>`;
-                previewTbody.innerHTML = "";
-            } else {
-                previewThead.innerHTML = "";
-                previewTbody.innerHTML = "";
-            }
+            renderFilenameHeader();
+            previewTbody.innerHTML = "";
 
             const saved = localStorage.getItem("gosling_last_pattern");
             patternInput.value = saved || "{Artist} - {Title}";
-            presetSelect.value = patternInput.value;
+            syncControls();
 
             updatePreview();
         },
         onClose: () => {
+            clearTimeout(_debounceTimer);
             localStorage.setItem("gosling_last_pattern", patternInput.value);
             _config = null;
             _lastPreview = [];
         },
         overlayClickCheck: (e) => {
-            if (wasMousedownInside(overlay.querySelector(".link-modal"))) return false;
+            if (wasMousedownInside(overlay.querySelector(".link-modal")))
+                return false;
             return e.target === overlay;
-        }
+        },
     });
 }
 

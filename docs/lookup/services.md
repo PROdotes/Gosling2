@@ -15,6 +15,18 @@ Parses the filename (stem) using tokens like {Artist}, {Title}, and {Ignore}.
 - **Sanitized**: Discards {Ignore} segments and strips whitespace from results.
 - **Identity Result**: Returns an empty dict if the pattern does not fully explain the stem.
 
+### derive_preset_label(pattern: str) -> str
+Converts a tokenized pattern into a readable preset label (`{Ignore}` -> `...`, other `{Token}` -> `Token`).
+
+### load_parser_config() -> dict
+Reads `{tokens, presets}` from `config.PARSER_PRESETS_PATH` (`json/parser_presets.json`), returning empty lists if the file is missing.
+
+### add_parser_preset(value: str, label: Optional[str] = None) -> dict
+Validates a pattern (non-empty, at least one `{Token}`, not a duplicate), derives a label if omitted, appends it to `config.PARSER_PRESETS_PATH`, and returns the updated `{tokens, presets}` config. Raises `ValueError` on invalid or duplicate patterns.
+
+### delete_parser_preset(value: str) -> dict
+Removes the preset matching `value` from `config.PARSER_PRESETS_PATH` and returns the updated `{tokens, presets}` config. Raises `LookupError` if not found.
+
 ---
 
 ## MultiEditService

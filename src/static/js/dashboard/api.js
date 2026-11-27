@@ -659,6 +659,25 @@ export async function splitterConfirm(songId, tokens, target, classification, re
     return mutate(payload);
 }
 
+export function fetchParserConfig() {
+    return fetchJson("/api/v1/ingest/parser-config");
+}
+
+export function addParserPreset(value, label = null) {
+    return fetchJson("/api/v1/ingest/parser-config/presets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ value, label }),
+    });
+}
+
+export function deleteParserPreset(value) {
+    return fetchJson(
+        `/api/v1/ingest/parser-config/presets?value=${encodeURIComponent(value)}`,
+        { method: "DELETE" },
+    );
+}
+
 export function previewFilenameParsing(filenames, pattern) {
     return fetchJson("/api/v1/tools/filename-parser/preview", {
         method: "POST",
