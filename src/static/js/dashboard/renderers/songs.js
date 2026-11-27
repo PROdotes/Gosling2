@@ -235,13 +235,21 @@ function buildSongRowHtml(song, index, selectedIds, focusId) {
     const pills = (song.review_blockers || [])
         .map((b) => `<span class="pill miss" title="Missing: ${b.name}">${b.pill}</span>`)
         .join("");
+    const waitingForJazler =
+        !song.is_deleted &&
+        song.jazler_id == null &&
+        song.processing_status === PROCESSING_STATUS.REVIEWED;
     const jazlerPill =
         song.jazler_id != null
-            ? `<span class="pill done" title="In Jazler (#${escapeHtml(String(song.jazler_id))})">JZ</span>`
-            : "";
+            ? song.jazler_path_drift
+                ? `<span class="pill miss" title="Jazler path out of sync (#${escapeHtml(String(song.jazler_id))})">JZ!</span>`
+                : ""
+            : waitingForJazler
+              ? `<span class="pill miss" title="Done, not in Jazler yet">JZ</span>`
+              : "";
     const ageBadge =
-        song.age_days != null
-            ? `<span class="row-age" title="Days in Gosling2">${escapeHtml(String(song.age_days))}d</span>`
+        waitingForJazler && song.age_days != null
+            ? `<span class="row-age" title="Days waiting to be added to Jazler">${escapeHtml(String(song.age_days))}d</span>`
             : "";
     const deletedBadge = song.is_deleted
         ? `<span class="pill miss">DELETED</span>`
@@ -251,10 +259,10 @@ function buildSongRowHtml(song, index, selectedIds, focusId) {
     const tombstonedClass = tombstonedIds.has(song.id) ? " tombstoned" : "";
     return `<div class="song-row${selectedClass}${focusedClass}${tombstonedClass}" data-action="select-result" data-id="${song.id}" data-index="${index}" data-selectable="true">
   <div class="col-info">
-    <div class="row-title">${title}<span class="row-id"> #${song.id}</span>${ageBadge}${deletedBadge}</div>
+    <div class="row-title">${title}<span class="row-id"> #${song.id}</span>${ageBadge}${jazlerPill}${deletedBadge}</div>
     <div class="row-artist">${artist}</div>
   </div>
-  <div class="col-missing">${jazlerPill}${pills}</div>
+  <div class="col-missing">${pills}</div>
   <div class="col-time">${duration}</div>
 </div>`;
 }
@@ -370,6 +378,8 @@ const ROW_PATCH_FIELDS = [
     "title",
     "year",
     "jazler_id",
+    "jazler_path",
+    "jazler_path_drift",
     "age_days",
 ];
 

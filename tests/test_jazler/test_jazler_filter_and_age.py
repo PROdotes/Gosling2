@@ -175,3 +175,46 @@ class TestInJazlerFilterAndAge:
             assert resp.json()["years"] == [2025]
         finally:
             app.dependency_overrides.clear()
+
+    def test_jazler_path_drift_detection_and_clearance(self, empty_db, monkeypatch):
+        _seed_song(empty_db, 1, "In Sync Case Diff", r"Z:\Songs\2026\Same.mp3")
+        _seed_song(empty_db, 2, "Moved Song", r"Z:\Songs\2026\NewName.mp3")
+        _seed_song(empty_db, 3, "Unlinked Song", r"Z:\Songs\2026\Unlinked.mp3")
+
+        link_repo = JazlerLinkRepository(empty_db)
+        link_repo.apply_sync_diff(
+            upserts=[
+                (1, 84001, r"Z:\songs\2026\same.mp3"),
+                (2, 84002, r"Z:\Songs\2026\OldName.mp3"),
+            ],
+            removals=[],
+        )
+
+        svc = CatalogService(empty_db)
+        app.dependency_overrides[catalog_router_module._get_service] = lambda: svc
+        monkeypatch.setattr(catalog_router_module, "_get_service", lambda: svc)
+        try:
+            client = TestClient(app)
+
+            # Slim list rows report drift accurately
+            listed = client.get("/api/v1/songs/filter").json()["songs"]
+            by_id = {s["id"]: s for s in listed}
+            assert by_id[1]["jazler_path_drift"] is False
+            assert by_id[2]["jazler_path_drift"] is True
+            assert by_id[2]["jazler_path"] == r"Z:\Songs\2026\OldName.mp3"
+            assert by_id[3]["jazler_path_drift"] is False
+
+            # Full detail reports drift
+            d2 = client.get("/api/v1/songs/2").json()
+            assert d2["jazler_path_drift"] is True
+            assert d2["jazler_path"] == r"Z:\Songs\2026\OldName.mp3"
+            assert d2["source_path"] == r"Z:\Songs\2026\NewName.mp3"
+
+            # Once Jazler is updated and re-synced, warning clears
+            link_repo.apply_sync_diff(
+                upserts=[(2, 84002, r"Z:\Songs\2026\NewName.mp3")], removals=[]
+            )
+            d2_after = client.get("/api/v1/songs/2").json()
+            assert d2_after["jazler_path_drift"] is False
+        finally:
+            app.dependency_overrides.clear()

@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { PROCESSING_STATUS } from "../../../src/static/js/dashboard/constants.js";
-import { renderSongEditorV2 } from "../../../src/static/js/dashboard/renderers/song_editor.js";
 import {
+    renderSongEditorV2,
+    updateEditorJazlerStatus,
+} from "../../../src/static/js/dashboard/renderers/song_editor.js";
+import {
+    patchSongRow,
     renderSongs,
     setActiveStatusFilters,
 } from "../../../src/static/js/dashboard/renderers/songs.js";
@@ -52,29 +56,44 @@ beforeEach(() => {
 });
 
 describe("Phase 1C Jazler UI indicators", () => {
-    test("song rows show age badge and JZ pill only when present", () => {
+    test("song rows show age badge, red JZ only for Done+unlinked, and no pill for healthy linked or unreviewed", () => {
         renderSongs(ctx, [
-            makeSong({ id: 1, jazler_id: 84827, age_days: 14 }),
-            makeSong({ id: 2, jazler_id: null, age_days: 3 }),
-            makeSong({ id: 3, jazler_id: null, age_days: null }),
+            makeSong({
+                id: 1,
+                jazler_id: 84827,
+                age_days: 14,
+                processing_status: PROCESSING_STATUS.REVIEWED,
+            }),
+            makeSong({
+                id: 2,
+                jazler_id: null,
+                age_days: 3,
+                processing_status: PROCESSING_STATUS.REVIEWED,
+            }),
+            makeSong({
+                id: 3,
+                jazler_id: null,
+                age_days: null,
+                processing_status: PROCESSING_STATUS.NEEDS_REVIEW,
+            }),
         ]);
 
         const row1 = document.querySelector('.song-row[data-id="1"]');
-        expect(row1.querySelector(".row-age").textContent).toBe("14d");
-        const jzPill = row1.querySelector(".pill.done");
-        expect(jzPill.textContent).toBe("JZ");
-        expect(jzPill.getAttribute("title")).toBe("In Jazler (#84827)");
+        expect(row1.querySelector(".row-age")).toBeNull();
+        expect(row1.querySelector(".row-title .pill")).toBeNull();
 
         const row2 = document.querySelector('.song-row[data-id="2"]');
         expect(row2.querySelector(".row-age").textContent).toBe("3d");
-        expect(row2.querySelector(".pill.done")).toBeNull();
+        const jzMiss = row2.querySelector(".row-title .pill.miss");
+        expect(jzMiss.textContent).toBe("JZ");
+        expect(jzMiss.getAttribute("title")).toBe("Done, not in Jazler yet");
 
         const row3 = document.querySelector('.song-row[data-id="3"]');
         expect(row3.querySelector(".row-age")).toBeNull();
-        expect(row3.querySelector(".pill.done")).toBeNull();
+        expect(row3.querySelector(".row-title .pill")).toBeNull();
     });
 
-    test("song editor shows linked Jazler ID, unlinked badge, and omits for multi-edit", () => {
+    test("song editor shows linked Jazler ID, unlinked badge + waiting age, and omits for multi-edit", () => {
         renderSongEditorV2(
             makeSong({
                 id: 1,
@@ -90,9 +109,7 @@ describe("Phase 1C Jazler UI indicators", () => {
         expect(linked.querySelector(".pill.done").getAttribute("title")).toBe(
             "Z:\\Songs\\2026\\Song.mp3",
         );
-        expect(linked.querySelector(".row-age").textContent).toBe(
-            "12d in Gosling",
-        );
+        expect(linked.querySelector(".row-age")).toBeNull();
 
         renderSongEditorV2(makeSong({ id: 2, jazler_id: null, age_days: 5 }));
         const unlinked = document.querySelector(".editor-jazler-status");
@@ -105,5 +122,84 @@ describe("Phase 1C Jazler UI indicators", () => {
 
         renderSongEditorV2(makeSong({ id: null }));
         expect(document.querySelector(".editor-jazler-status")).toBeNull();
+    });
+
+    test("drift warning renders JZ! row pill, patches live, and shows old vs new path in editor", () => {
+        renderSongs(ctx, [
+            makeSong({
+                id: 1,
+                jazler_id: 84827,
+                jazler_path: "Z:\\Songs\\2026\\Old.mp3",
+                jazler_path_drift: false,
+            }),
+        ]);
+        const before = document.querySelector('.song-row[data-id="1"]');
+        expect(before.querySelector(".row-title .pill")).toBeNull();
+
+        patchSongRow(
+            ctx,
+            makeSong({
+                id: 1,
+                jazler_id: 84827,
+                jazler_path: "Z:\\Songs\\2026\\Old.mp3",
+                source_path: "Z:\\Songs\\2026\\New.mp3",
+                jazler_path_drift: true,
+            }),
+        );
+        const after = document.querySelector('.song-row[data-id="1"]');
+        expect(after.querySelector(".pill.done")).toBeNull();
+        expect(after.querySelector(".row-title .pill.miss").textContent).toBe(
+            "JZ!",
+        );
+        // JZ/JZ! lives in .row-title, so overwriting .col-missing cannot erase it
+        expect(after.querySelector(".col-missing").textContent).toBe("");
+
+        renderSongEditorV2(
+            makeSong({
+                id: 1,
+                jazler_id: 84827,
+                jazler_path: "Z:\\Songs\\2026\\Old.mp3",
+                source_path: "Z:\\Songs\\2026\\Old.mp3",
+                jazler_path_drift: false,
+            }),
+        );
+        expect(
+            document.querySelector(".editor-jazler-status .pill.done")
+                .textContent,
+        ).toBe("In Jazler #84827");
+
+        // Surgical update on non-structural scalar edit flips to drift warning
+        updateEditorJazlerStatus(
+            makeSong({
+                id: 1,
+                jazler_id: 84827,
+                jazler_path: "Z:\\Songs\\2026\\Old.mp3",
+                source_path: "Z:\\Songs\\2026\\New.mp3",
+                jazler_path_drift: true,
+            }),
+        );
+        const status = document.querySelector(".editor-jazler-status");
+        expect(status.querySelector(".pill.miss").textContent).toBe(
+            "Jazler path out of sync (#84827)",
+        );
+        const box = document.querySelector(".jazler-drift-box");
+        expect(box.textContent).toContain("Z:\\Songs\\2026\\Old.mp3");
+        expect(box.textContent).toContain("Z:\\Songs\\2026\\New.mp3");
+
+        // Clears surgically when moved back or after Jazler sync
+        updateEditorJazlerStatus(
+            makeSong({
+                id: 1,
+                jazler_id: 84827,
+                jazler_path: "Z:\\Songs\\2026\\Old.mp3",
+                source_path: "Z:\\Songs\\2026\\Old.mp3",
+                jazler_path_drift: false,
+            }),
+        );
+        expect(document.querySelector(".jazler-drift-box")).toBeNull();
+        expect(
+            document.querySelector(".editor-jazler-status .pill.done")
+                .textContent,
+        ).toBe("In Jazler #84827");
     });
 });

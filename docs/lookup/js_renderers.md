@@ -47,6 +47,9 @@ High-density metadata editor for single songs or multi-selection.
 ### renderSongEditorV2(container, song)
 Renders the full V2 editor grid for a single song.
 
+### updateEditorJazlerStatus(song)
+Surgically refreshes the Jazler link / path-drift status slot inside the open V2 song editor on non-structural edits (e.g. scalar saves that move the file on disk).
+
 ### renderSongEditorMultiSelect(container, songs)
 Renders a specialized editor view for bulk editing common fields across multiple songs.
 

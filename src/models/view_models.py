@@ -13,6 +13,17 @@ from src.models.domain import (
     ArtistName,
 )
 from src.engine.config import ProcessingStatus
+from src.jazler.paths import normalize_path_key
+
+
+def _has_jazler_path_drift(
+    jazler_id: Optional[int],
+    jazler_path: Optional[str],
+    source_path: Optional[str],
+) -> bool:
+    if jazler_id is None or not jazler_path or not source_path:
+        return False
+    return normalize_path_key(source_path) != normalize_path_key(jazler_path)
 
 
 def compute_review_blockers(
@@ -173,7 +184,15 @@ class SongSlimView(BaseModel):
     has_publisher: bool = False
     has_album: bool = False
     jazler_id: Optional[int] = None
+    jazler_path: Optional[str] = None
     age_days: Optional[int] = None
+
+    @computed_field
+    @property
+    def jazler_path_drift(self) -> bool:
+        return _has_jazler_path_drift(
+            self.jazler_id, self.jazler_path, self.source_path
+        )
 
     @computed_field
     @property
@@ -240,6 +259,7 @@ class SongSlimView(BaseModel):
             has_publisher=bool(song.publishers),
             has_album=bool(song.albums),
             jazler_id=song.jazler_id,
+            jazler_path=song.jazler_path,
             age_days=song.age_days,
         )
 
@@ -265,6 +285,7 @@ class SongSlimView(BaseModel):
             has_publisher=bool(row.get("has_publisher", 0)),
             has_album=bool(row.get("has_album", 0)),
             jazler_id=row.get("JazlerID"),
+            jazler_path=row.get("JazlerPath"),
             age_days=row.get("age_days"),
         )
 
@@ -375,6 +396,13 @@ class SongView(BaseModel):
     @property
     def file_exists(self) -> bool:
         return bool(self.source_path and os.path.exists(self.source_path))
+
+    @computed_field
+    @property
+    def jazler_path_drift(self) -> bool:
+        return _has_jazler_path_drift(
+            self.jazler_id, self.jazler_path, self.source_path
+        )
 
     @computed_field
     @property

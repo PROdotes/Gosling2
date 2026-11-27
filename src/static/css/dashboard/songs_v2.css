@@ -509,11 +509,42 @@
     color: var(--text-dim);
 }
 
+#songs-workspace .row-title .pill {
+    margin-left: 6px;
+    vertical-align: middle;
+}
+
 #songs-workspace .editor-jazler-status {
     display: flex;
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
+}
+
+#songs-workspace .jazler-drift-box {
+    margin-top: 6px;
+    padding: 6px 8px;
+    border-radius: 5px;
+    border: 1px solid rgba(244, 63, 94, 0.35);
+    background: rgba(244, 63, 94, 0.08);
+    font-family: var(--font-mono, 'JetBrains Mono', monospace);
+    font-size: 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+#songs-workspace .jazler-drift-row {
+    word-break: break-all;
+}
+
+#songs-workspace .jazler-drift-label {
+    color: var(--accent-red);
+    font-weight: 700;
+}
+
+#songs-workspace .jazler-drift-path {
+    color: var(--text-sec);
 }
 
 /* Tombstone: an edited song that left the active status filter. It holds its

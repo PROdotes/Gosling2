@@ -337,6 +337,7 @@ class SongRepository(MediaSourceRepository):
                 COUNT(DISTINCT sc.CreditID) FILTER (WHERE r.RoleName = 'Performer') > 0 AS has_performer,
                 COUNT(DISTINCT sc.CreditID) FILTER (WHERE r.RoleName = 'Composer') > 0 AS has_composer,
                 jl.JazlerID,
+                jl.JazlerPath,
                 {self._AGE_DAYS_SQL}
             FROM MediaSources m
             JOIN Songs s ON m.SourceID = s.SourceID
@@ -410,6 +411,7 @@ class SongRepository(MediaSourceRepository):
                 COUNT(DISTINCT sc.CreditID) FILTER (WHERE r.RoleName = 'Performer') > 0 AS has_performer,
                 COUNT(DISTINCT sc.CreditID) FILTER (WHERE r.RoleName = 'Composer') > 0 AS has_composer,
                 jl.JazlerID,
+                jl.JazlerPath,
                 {self._AGE_DAYS_SQL}
             FROM MediaSources m
             JOIN Songs s ON m.SourceID = s.SourceID
@@ -456,6 +458,7 @@ class SongRepository(MediaSourceRepository):
                 COUNT(DISTINCT sc.CreditID) FILTER (WHERE r.RoleName = 'Performer') > 0 AS has_performer,
                 COUNT(DISTINCT sc.CreditID) FILTER (WHERE r.RoleName = 'Composer') > 0 AS has_composer,
                 jl.JazlerID,
+                jl.JazlerPath,
                 {self._AGE_DAYS_SQL}
             FROM MediaSources m
             JOIN Songs s ON m.SourceID = s.SourceID
@@ -1151,6 +1154,7 @@ class SongRepository(MediaSourceRepository):
                 COUNT(DISTINCT sc.CreditID) FILTER (WHERE r.RoleName = 'Performer') > 0 AS has_performer,
                 COUNT(DISTINCT sc.CreditID) FILTER (WHERE r.RoleName = 'Composer') > 0 AS has_composer,
                 jl.JazlerID,
+                jl.JazlerPath,
                 {self._AGE_DAYS_SQL}
             FROM MediaSources m
             JOIN Songs s ON m.SourceID = s.SourceID

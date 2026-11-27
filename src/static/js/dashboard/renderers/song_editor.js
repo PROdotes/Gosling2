@@ -1285,6 +1285,29 @@ export function renderSongEditorEmpty() {
     if (sidebar) sidebar.innerHTML = "";
 }
 
+function renderJazlerStatusInner(song) {
+    return `
+    <div class="editor-jazler-status">
+      ${song.jazler_id != null
+          ? song.jazler_path_drift
+              ? `<span class="pill miss">Jazler path out of sync (#${escapeHtml(String(song.jazler_id))})</span>`
+              : `<span class="pill done" title="${escapeHtml(song.jazler_path || "")}">In Jazler #${escapeHtml(String(song.jazler_id))}</span>`
+          : `<span class="pill miss">Not in Jazler</span>`}
+      ${song.jazler_id == null && song.age_days != null ? `<span class="row-age" title="Days waiting to be added to Jazler">${escapeHtml(String(song.age_days))}d in Gosling</span>` : ""}
+    </div>
+    ${song.jazler_id != null && song.jazler_path_drift ? `<div class="jazler-drift-box">
+      <div class="jazler-drift-row"><span class="jazler-drift-label">Jazler:</span> <span class="jazler-drift-path">${escapeHtml(song.jazler_path || "")}</span></div>
+      <div class="jazler-drift-row"><span class="jazler-drift-label">Disk:</span> <span class="jazler-drift-path">${escapeHtml(song.source_path || "")}</span></div>
+    </div>` : ""}`;
+}
+
+export function updateEditorJazlerStatus(song) {
+    if (!song || song.id == null) return;
+    const slot = document.querySelector("#editor-panel [data-jazler-status]");
+    if (!slot) return;
+    slot.innerHTML = renderJazlerStatusInner(song);
+}
+
 export function renderSongEditorV2(song, diff = null, rawTags = null) {
     const panel = document.getElementById("editor-panel");
     if (!panel) return;
@@ -1383,12 +1406,7 @@ ${(() => {
   <div class="editor-section-title">Notes</div>
   ${song.id != null ? `<div class="editor-field">
     <label class="editor-label">Jazler</label>
-    <div class="editor-jazler-status">
-      ${song.jazler_id != null
-          ? `<span class="pill done" title="${escapeHtml(song.jazler_path || "")}">In Jazler #${escapeHtml(String(song.jazler_id))}</span>`
-          : `<span class="pill miss">Not in Jazler</span>`}
-      ${song.age_days != null ? `<span class="row-age" title="Days since entering Gosling2">${escapeHtml(String(song.age_days))}d in Gosling</span>` : ""}
-    </div>
+    <div data-jazler-status>${renderJazlerStatusInner(song)}</div>
   </div>` : ""}
   <div class="editor-field">
     <label class="sidebar-toggle" data-action="toggle-active" data-id="${song.id}">
