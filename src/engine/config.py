@@ -108,6 +108,21 @@ SCALAR_VALIDATION = {
 FFMPEG_PATH = _PROJECT_ROOT / "ffmpeg/ffmpeg.exe"
 FPCALC_PATH = _PROJECT_ROOT / "ffmpeg/fpcalc.exe"
 
+# Jazler RadioStar coexistence (isolated connector in src/jazler/)
+JAZLER_LIVE_DB_PATH = Path(
+    os.getenv(
+        "GOSLING_JAZLER_LIVE_DB_PATH",
+        r"\\ONAIR\Jazler RadioStar 2\Databases\JZRS2DB-V5.accdb",
+    )
+)
+JAZLER_TEST_DB_PATH = Path(
+    os.getenv(
+        "GOSLING_JAZLER_TEST_DB_PATH",
+        _PROJECT_ROOT / "sqldb/jazler_test.accdb",
+    )
+)
+JAZLER_DRIVE_MAP = {"B:": "Z:"}
+
 # Song Approval Pipeline
 RENAME_RULES_PATH = _PROJECT_ROOT / "json/rules.json"
 PARSER_PRESETS_PATH = _PROJECT_ROOT / "json/parser_presets.json"
