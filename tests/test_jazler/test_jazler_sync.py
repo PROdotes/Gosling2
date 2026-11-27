@@ -258,6 +258,16 @@ class TestJazlerSyncService:
 
 
 class TestJazlerRouter:
+    def test_default_service_factory_uses_configured_db_path(
+        self, empty_db, monkeypatch
+    ):
+        from pathlib import Path
+        from src.engine import config
+
+        monkeypatch.setattr(config, "get_db_path", lambda: Path(empty_db))
+        svc = jazler_router_module._get_service()
+        assert svc._repo.db_path == empty_db
+
     def test_sync_endpoint_returns_summary_and_503_on_missing_db(self):
         fake_svc = MagicMock(spec=JazlerSyncService)
         fake_svc.sync_links.return_value = {

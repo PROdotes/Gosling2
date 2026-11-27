@@ -148,3 +148,30 @@ class TestInJazlerFilterAndAge:
             assert d["age_days"] == 7
         finally:
             app.dependency_overrides.clear()
+
+    def test_filter_values_scoped_by_in_jazler(self, empty_db):
+        _seed_song(empty_db, 1, "Linked 2026", r"Z:\Songs\2026\A.mp3")
+        _seed_song(empty_db, 2, "Unlinked 2025", r"Z:\Songs\2025\B.mp3")
+        with SongRepository(empty_db).write_connection("seed years") as conn:
+            conn.execute("UPDATE Songs SET RecordingYear = 2026 WHERE SourceID = 1")
+            conn.execute("UPDATE Songs SET RecordingYear = 2025 WHERE SourceID = 2")
+        JazlerLinkRepository(empty_db).apply_sync_diff(
+            upserts=[(1, 90010, r"Z:\Songs\2026\A.mp3")], removals=[]
+        )
+
+        repo = SongRepository(empty_db)
+        assert sorted(repo.get_filter_values()["years"]) == [2025, 2026]
+        assert repo.get_filter_values(in_jazler=True)["years"] == [2026]
+        assert repo.get_filter_values(in_jazler=False)["years"] == [2025]
+
+        svc = CatalogService(empty_db)
+        app.dependency_overrides[catalog_router_module._get_service] = lambda: svc
+        try:
+            client = TestClient(app)
+            resp = client.get(
+                "/api/v1/songs/filter-values", params={"in_jazler": "false"}
+            )
+            assert resp.status_code == 200
+            assert resp.json()["years"] == [2025]
+        finally:
+            app.dependency_overrides.clear()

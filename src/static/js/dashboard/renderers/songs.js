@@ -235,6 +235,14 @@ function buildSongRowHtml(song, index, selectedIds, focusId) {
     const pills = (song.review_blockers || [])
         .map((b) => `<span class="pill miss" title="Missing: ${b.name}">${b.pill}</span>`)
         .join("");
+    const jazlerPill =
+        song.jazler_id != null
+            ? `<span class="pill done" title="In Jazler (#${escapeHtml(String(song.jazler_id))})">JZ</span>`
+            : "";
+    const ageBadge =
+        song.age_days != null
+            ? `<span class="row-age" title="Days in Gosling2">${escapeHtml(String(song.age_days))}d</span>`
+            : "";
     const deletedBadge = song.is_deleted
         ? `<span class="pill miss">DELETED</span>`
         : "";
@@ -243,10 +251,10 @@ function buildSongRowHtml(song, index, selectedIds, focusId) {
     const tombstonedClass = tombstonedIds.has(song.id) ? " tombstoned" : "";
     return `<div class="song-row${selectedClass}${focusedClass}${tombstonedClass}" data-action="select-result" data-id="${song.id}" data-index="${index}" data-selectable="true">
   <div class="col-info">
-    <div class="row-title">${title}<span class="row-id"> #${song.id}</span>${deletedBadge}</div>
+    <div class="row-title">${title}<span class="row-id"> #${song.id}</span>${ageBadge}${deletedBadge}</div>
     <div class="row-artist">${artist}</div>
   </div>
-  <div class="col-missing">${pills}</div>
+  <div class="col-missing">${jazlerPill}${pills}</div>
   <div class="col-time">${duration}</div>
 </div>`;
 }
@@ -361,6 +369,8 @@ const ROW_PATCH_FIELDS = [
     "media_name",
     "title",
     "year",
+    "jazler_id",
+    "age_days",
 ];
 
 // Surgically refresh a single list row from a fresh full song object, without

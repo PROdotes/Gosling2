@@ -42,6 +42,7 @@ const STATUS_FILTERS = [
 const LIBRARY_FILTERS = [
     { key: "live", label: "Live" },
     { key: "has_original", label: "Has Original" },
+    { key: "in_jazler", label: "In Jazler" },
 ];
 
 function emptyIncluded() {
@@ -57,7 +58,7 @@ function emptyExcluded() {
 }
 
 function emptyLibrary() {
-    return { live: null, has_original: null };
+    return { live: null, has_original: null, in_jazler: null };
 }
 
 // Fill any keys an older saved state lacks, so the rest of the handler can
@@ -134,7 +135,11 @@ export class FilterSidebarHandler {
     async load(query = "", { apply = true } = {}) {
         this._lastQuery = query;
         try {
-            const result = await getFilterValues(query, this._active.statuses);
+            const result = await getFilterValues(
+                query,
+                this._active.statuses,
+                this._library.in_jazler,
+            );
             if (result === ABORTED) {
                 return;
             }
@@ -218,6 +223,7 @@ export class FilterSidebarHandler {
             allOf,
             live: this._library.live,
             hasOriginal: this._library.has_original,
+            inJazler: this._library.in_jazler,
         };
     }
 
@@ -236,13 +242,14 @@ export class FilterSidebarHandler {
     }
 
     clearAll() {
-        const hadStatuses = this._active.statuses.length > 0;
+        const hadScope =
+            this._active.statuses.length > 0 || this._library.in_jazler !== null;
         this._active = emptyIncluded();
         this._excluded = emptyExcluded();
         this._library = emptyLibrary();
         this._render();
         this._applyFilters();
-        if (hadStatuses) {
+        if (hadScope) {
             this.load(this._lastQuery, { apply: false });
         }
     }
@@ -292,10 +299,11 @@ export class FilterSidebarHandler {
         const chip = target.closest(".filter-chip");
         if (chip) {
             const key = chip.dataset.filterKey;
-            this._clearValue(key, chip.dataset.filterValue, chip.dataset.filterCat);
+            const value = chip.dataset.filterValue;
+            this._clearValue(key, value, chip.dataset.filterCat);
             this._render();
             this._applyFilters();
-            if (key === "statuses") {
+            if (key === "statuses" || (key === "library" && value === "in_jazler")) {
                 this.load(this._lastQuery, { apply: false });
             }
             return;
@@ -304,9 +312,14 @@ export class FilterSidebarHandler {
         // "not" target on a row
         const notBtn = target.closest(".filter-not");
         if (notBtn) {
-            this._excludeValue(notBtn.dataset.filterKey, notBtn.dataset.filterValue, notBtn.dataset.filterCat);
+            const key = notBtn.dataset.filterKey;
+            const value = notBtn.dataset.filterValue;
+            this._excludeValue(key, value, notBtn.dataset.filterCat);
             this._render();
             this._applyFilters();
+            if (key === "library" && value === "in_jazler") {
+                this.load(this._lastQuery, { apply: false });
+            }
             return;
         }
 
@@ -321,7 +334,7 @@ export class FilterSidebarHandler {
             }
             this._render();
             this._applyFilters();
-            if (key === "statuses") {
+            if (key === "statuses" || (key === "library" && value === "in_jazler")) {
                 this.load(this._lastQuery, { apply: false });
             }
         }

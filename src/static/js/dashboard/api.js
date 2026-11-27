@@ -721,10 +721,11 @@ export function deleteStagingOrphan(filePath) {
     );
 }
 
-export function getFilterValues(q = "", statuses = []) {
+export function getFilterValues(q = "", statuses = [], inJazler = null) {
     const params = new URLSearchParams();
     if (q) params.set("q", q);
     for (const s of statuses) params.append("statuses", s);
+    if (inJazler !== null) params.set("in_jazler", String(inJazler));
     const qs = params.toString();
     const url = qs
         ? `/api/v1/songs/filter-values?${qs}`
@@ -741,7 +742,7 @@ export function getChangelog(limit = 500) {
  *   filters  - { artists: [...], tags: ["Cat:Value"], ... }  included values
  *   exclude  - { not_artists: [...], not_tags: [...], ... }   left-out values
  *   allOf    - section keys switched to "all of"
- *   live / hasOriginal - true, false or null (either)
+ *   live / hasOriginal / inJazler - true, false or null (either)
  */
 export function filterSongs(search = {}, q = "") {
     const {
@@ -750,10 +751,12 @@ export function filterSongs(search = {}, q = "") {
         allOf = [],
         live = null,
         hasOriginal = null,
+        inJazler = null,
     } = search;
     const params = new URLSearchParams();
     if (live !== null) params.set("live", String(live));
     if (hasOriginal !== null) params.set("has_original", String(hasOriginal));
+    if (inJazler !== null) params.set("in_jazler", String(inJazler));
     if (q) params.set("q", q);
     for (const key of allOf) params.append("all_of", key);
     for (const group of [filters, exclude]) {
@@ -773,6 +776,19 @@ export async function getAuditIntegrity() {
 export function findDuplicates(songId, threshold) {
     const params = threshold != null ? `?threshold=${threshold}` : "";
     return fetchJson(`/api/v1/songs/${songId}/find-duplicates${params}`, {
+        method: "POST",
+    });
+}
+
+export function syncJazlerLinks({
+    target = "test",
+    refreshTestCopy = true,
+} = {}) {
+    const params = new URLSearchParams({
+        target,
+        refresh_test_copy: String(refreshTestCopy),
+    });
+    return fetchJson(`/api/v1/jazler/sync?${params.toString()}`, {
         method: "POST",
     });
 }

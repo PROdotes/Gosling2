@@ -705,22 +705,32 @@ class SongRepository(MediaSourceRepository):
         q_search: Optional[str] = None,
         q_raw: Optional[str] = None,
         statuses: Optional[List[str]] = None,
+        in_jazler: Optional[bool] = None,
         conn: Optional[sqlite3.Connection] = None,
     ) -> dict:
         """
         Returns all distinct values for each filter category.
         Used to populate the filter sidebar on app load or after a DB write.
 
-        q_search: normalized (lowercase ASCII) query — used with _Search shadow columns.
-        q_raw:    raw lowercase query — used as LOWER(col) fallback where no shadow exists.
-        statuses: optional list of status keys ('not_done', 'done', etc.) to scope values.
+        q_search:  normalized (lowercase ASCII) query -- used with _Search shadow columns.
+        q_raw:     raw lowercase query -- used as LOWER(col) fallback where no shadow exists.
+        statuses:  optional list of status keys ('not_done', 'done', etc.) to scope values.
+        in_jazler: optional bool to scope values to Jazler-linked (True) or unlinked (False) songs.
         Both query args are None when returning all values (no text filtering).
         """
         filtering = bool(q_search)
         sq = f"%{q_search}%" if q_search else None
         rq = f"%{q_raw}%" if q_raw else None
         status_sq = self._status_union_sql(statuses)
-        m_scope = f"m.SourceID IN ({status_sq})" if status_sq else "m.IsDeleted = 0"
+        base_scope = f"m.SourceID IN ({status_sq})" if status_sq else "m.IsDeleted = 0"
+        jazler_sq = (
+            "EXISTS (SELECT 1 FROM JazlerLinks jl2 WHERE jl2.SourceID = m.SourceID)"
+        )
+        jazler_scope = {
+            True: f"AND {jazler_sq}",
+            False: f"AND NOT {jazler_sq}",
+        }.get(in_jazler, "")
+        m_scope = f"({base_scope}) {jazler_scope}".strip()
 
         def _run(c):
             c.row_factory = sqlite3.Row

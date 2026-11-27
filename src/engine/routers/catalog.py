@@ -59,11 +59,12 @@ def _get_service() -> CatalogService:
 async def get_filter_values(
     q: str = "",
     statuses: Optional[List[str]] = Query(default=None),
+    in_jazler: Optional[bool] = None,
     service: CatalogService = Depends(_get_service),
 ) -> dict:
-    """Returns all distinct values for the filter sidebar, optionally filtered by search query and statuses.
+    """Returns all distinct values for the filter sidebar, optionally filtered by search query, statuses, and in_jazler.
     locked_modes lists the sections whose any-of / all-of mode never changes."""
-    values = service.get_filter_values(q=q, statuses=statuses)
+    values = service.get_filter_values(q=q, statuses=statuses, in_jazler=in_jazler)
     values["locked_modes"] = FILTER_LOCKED_MODES
     return values
 

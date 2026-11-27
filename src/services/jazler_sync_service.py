@@ -34,7 +34,7 @@ class JazlerSyncService:
         repo: Optional[JazlerLinkRepository] = None,
         connector_factory: Optional[Callable[[Path], JazlerConnector]] = None,
     ) -> None:
-        self._repo = repo or JazlerLinkRepository()
+        self._repo = repo or JazlerLinkRepository(str(config.get_db_path()))
         self._connector_factory = connector_factory or (
             lambda path: JazlerConnector(path, read_only=True)
         )
@@ -76,8 +76,8 @@ class JazlerSyncService:
             if db_path is not None
             else self.resolve_db_path(target, refresh_test_copy=refresh_test_copy)
         )
-        logger.info(
-            f"[JazlerSyncService] -> sync_links(target={target}, db={resolved_path})"
+        logger.debug(
+            f"[JazlerSyncService] -> sync_links(target={target}, db='{resolved_path}')"
         )
 
         with self._connector_factory(resolved_path) as connector:
@@ -132,6 +132,11 @@ class JazlerSyncService:
 
         if upserts or removals:
             self._repo.apply_sync_diff(upserts, removals)
+            logger.info(
+                f"[JazlerSyncService] JAZLER_LINKS_SYNCED "
+                f"matched_new={matched_new} refreshed={refreshed} "
+                f"unlinked={unlinked} total_linked={matched_new + refreshed + unchanged}"
+            )
 
         summary = {
             "db_target": str(resolved_path),
@@ -143,5 +148,5 @@ class JazlerSyncService:
             "unlinked": unlinked,
             "total_linked": matched_new + refreshed + unchanged,
         }
-        logger.info(f"[JazlerSyncService] <- sync_links {summary}")
+        logger.debug(f"[JazlerSyncService] <- sync_links() {summary}")
         return summary

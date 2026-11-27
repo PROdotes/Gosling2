@@ -202,10 +202,15 @@ class CatalogService:
         return self._library_service.get_albums_slim_by_identity(identity_id)
 
     def get_filter_values(
-        self, q: str = "", statuses: Optional[List[str]] = None
+        self,
+        q: str = "",
+        statuses: Optional[List[str]] = None,
+        in_jazler: Optional[bool] = None,
     ) -> dict:
-        """Returns all distinct filter sidebar values, optionally filtered by query and statuses."""
-        return self._library_service.get_filter_values(q=q, statuses=statuses)
+        """Returns all distinct filter sidebar values, optionally filtered by query, statuses, and in_jazler."""
+        return self._library_service.get_filter_values(
+            q=q, statuses=statuses, in_jazler=in_jazler
+        )
 
     def filter_songs_slim(
         self,

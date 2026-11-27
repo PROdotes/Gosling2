@@ -128,13 +128,19 @@ class JazlerLinkRepository(BaseRepository):
                 removed += self.delete_link(source_id, conn)
 
             conn.commit()
+            if upserted or removed:
+                logger.info(
+                    f"[JazlerLinkRepository] SYNC_DIFF_APPLIED "
+                    f"upserted={upserted} removed={removed}"
+                )
             logger.debug(
                 f"[JazlerLinkRepository] <- apply_sync_diff("
                 f"upserted={upserted}, removed={removed})"
             )
             return {"upserted": upserted, "removed": removed}
-        except Exception:
+        except Exception as e:
             conn.rollback()
+            logger.error(f"[JazlerLinkRepository] apply_sync_diff FAILED: {e}")
             raise
         finally:
             conn.close()

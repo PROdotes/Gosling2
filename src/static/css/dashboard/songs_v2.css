@@ -502,6 +502,20 @@
     border: 1px solid rgba(16, 185, 129, 0.3);
 }
 
+#songs-workspace .row-age {
+    margin-left: 6px;
+    font-family: var(--font-mono, 'JetBrains Mono', monospace);
+    font-size: 10px;
+    color: var(--text-dim);
+}
+
+#songs-workspace .editor-jazler-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
 /* Tombstone: an edited song that left the active status filter. It holds its
    slot, dimmed, until swept (so the list doesn't shift under the user). */
 #songs-workspace .song-row.tombstoned {

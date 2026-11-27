@@ -28,6 +28,7 @@ import {
     searchArtists,
     searchPublishers,
     searchTags,
+    syncJazlerLinks,
 } from "./api.js";
 import { initToastSystem, showToast } from "./components/toast.js";
 import { basename, isModalOpen, renderEmptyState } from "./components/utils.js";
@@ -1320,6 +1321,43 @@ document.addEventListener("click", async (event) => {
         document
             .getElementById("filter-toggle-btn")
             ?.classList.toggle("active", filterSidebar._sidebarVisible);
+        return;
+    }
+
+    if (action === "sync-jazler") {
+        const btn = document.getElementById("jazler-sync-btn");
+        if (btn?.disabled) return;
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = "Syncing...";
+        }
+        try {
+            const res = await syncJazlerLinks({
+                target: "test",
+                refreshTestCopy: true,
+            });
+            const parts = [`${res.total_linked} linked`];
+            if (res.matched_new) parts.push(`+${res.matched_new} new`);
+            if (res.refreshed) parts.push(`${res.refreshed} updated`);
+            if (res.unlinked) parts.push(`${res.unlinked} unlinked`);
+            showToast(`Jazler sync: ${parts.join(", ")}`, "success");
+            await filterSidebar._applyFilters();
+            if (filterSidebar._library.in_jazler !== null) {
+                await filterSidebar.load(filterSidebar._lastQuery, {
+                    apply: false,
+                });
+            }
+        } catch (err) {
+            showToast(
+                `Jazler sync failed: ${err?.message || "DB unreachable"}`,
+                "error",
+            );
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = "Sync Jazler";
+            }
+        }
         return;
     }
 

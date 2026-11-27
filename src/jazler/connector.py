@@ -5,7 +5,6 @@ Jazler's database. Contains no insert or delete methods by design.
 """
 
 from dataclasses import dataclass
-import logging
 import os
 from pathlib import Path
 import shutil
@@ -15,8 +14,7 @@ import pyodbc
 
 from src.engine import config
 from src.jazler.paths import jazler_to_local_path, local_to_jazler_path
-
-logger = logging.getLogger(__name__)
+from src.services.logger import logger
 
 SONGS_TABLE = "snDatabase"
 SONG_COLUMNS = (
@@ -98,8 +96,11 @@ def ensure_test_db(
 
     if live.exists():
         target.parent.mkdir(parents=True, exist_ok=True)
-        logger.info("Copying Jazler DB for testing: %s -> %s", live, target)
+        logger.debug(
+            f"[JazlerConnector] -> ensure_test_db(copy '{live}' -> '{target}')"
+        )
         shutil.copy2(live, target)
+        logger.info(f"[JazlerConnector] TEST_DB_COPIED '{live}' -> '{target}'")
         return target
 
     if target.exists():
@@ -140,18 +141,21 @@ class JazlerConnector:
             return
 
         conn_str = self._build_connection_string()
-        logger.info(
-            "Connecting to Jazler DB (read_only=%s): %s",
-            self.read_only,
-            self.db_path,
+        logger.debug(
+            f"[JazlerConnector] -> connect(read_only={self.read_only}, db='{self.db_path}')"
         )
-        conn = pyodbc.connect(conn_str)
-        conn.setdecoding(pyodbc.SQL_CHAR, encoding="cp1250")
-        conn.setdecoding(pyodbc.SQL_WCHAR, encoding="utf-16le")
-        if hasattr(pyodbc, "SQL_WMETADATA"):
-            conn.setdecoding(pyodbc.SQL_WMETADATA, encoding="utf-16le")
-        conn.setencoding(encoding="utf-8")
-        self._conn = conn
+        try:
+            conn = pyodbc.connect(conn_str)
+            conn.setdecoding(pyodbc.SQL_CHAR, encoding="cp1250")
+            conn.setdecoding(pyodbc.SQL_WCHAR, encoding="utf-16le")
+            if hasattr(pyodbc, "SQL_WMETADATA"):
+                conn.setdecoding(pyodbc.SQL_WMETADATA, encoding="utf-16le")
+            conn.setencoding(encoding="utf-8")
+            self._conn = conn
+            logger.debug(f"[JazlerConnector] <- connect() ok db='{self.db_path}'")
+        except Exception as e:
+            logger.error(f"[JazlerConnector] connect FAILED db='{self.db_path}': {e}")
+            raise
 
     def close(self) -> None:
         """Close the ODBC connection if open."""
@@ -297,6 +301,9 @@ class JazlerConnector:
 
         cursor = self._cursor()
         assert self._conn is not None
+        logger.debug(
+            f"[JazlerConnector] -> update_song_path(auid={auid}, target='{target_path}')"
+        )
         try:
             cursor.execute(
                 f"UPDATE [{SONGS_TABLE}] SET [fldFilename] = ? WHERE [AUID] = ?",
@@ -304,9 +311,21 @@ class JazlerConnector:
             )
             affected = cursor.rowcount
             self._conn.commit()
+            if affected > 0:
+                logger.info(
+                    f"[JazlerConnector] PATH_UPDATED auid={auid} path='{target_path}'"
+                )
+            else:
+                logger.warning(
+                    f"[JazlerConnector] update_song_path NOT_FOUND auid={auid}"
+                )
+            logger.debug(
+                f"[JazlerConnector] <- update_song_path(auid={auid}) rows={affected}"
+            )
             return affected
-        except Exception:
+        except Exception as e:
             self._conn.rollback()
+            logger.error(f"[JazlerConnector] update_song_path FAILED auid={auid}: {e}")
             raise
         finally:
             cursor.close()

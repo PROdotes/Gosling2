@@ -385,3 +385,7 @@ Entries are ordered by most recent first. Supports pagination via `limit` query 
 
 ### getAuditIntegrity()
 Fetches `GET /api/v1/audit/integrity`. Returns `{ null_batch_count: N }`. Nonzero means a write bypassed `write_connection()` or the DB was edited manually.
+
+
+### syncJazlerLinks({ target, refreshTestCopy })
+Triggers `POST /api/v1/jazler/sync` to run a read-only Jazler link scan. Defaults to `target="test", refreshTestCopy=true` (copies the live Jazler `.accdb` locally via OS file copy without opening an ODBC lock on ONAIR).

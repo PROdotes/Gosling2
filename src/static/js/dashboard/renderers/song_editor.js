@@ -1381,6 +1381,15 @@ ${(() => {
 
 <div class="editor-section">
   <div class="editor-section-title">Notes</div>
+  ${song.id != null ? `<div class="editor-field">
+    <label class="editor-label">Jazler</label>
+    <div class="editor-jazler-status">
+      ${song.jazler_id != null
+          ? `<span class="pill done" title="${escapeHtml(song.jazler_path || "")}">In Jazler #${escapeHtml(String(song.jazler_id))}</span>`
+          : `<span class="pill miss">Not in Jazler</span>`}
+      ${song.age_days != null ? `<span class="row-age" title="Days since entering Gosling2">${escapeHtml(String(song.age_days))}d in Gosling</span>` : ""}
+    </div>
+  </div>` : ""}
   <div class="editor-field">
     <label class="sidebar-toggle" data-action="toggle-active" data-id="${song.id}">
       <input type="checkbox" ${song.is_active ? "checked" : ""} ${song.can_activate ? "" : "disabled"}>
