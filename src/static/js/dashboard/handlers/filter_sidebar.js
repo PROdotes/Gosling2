@@ -618,6 +618,11 @@ export class FilterSidebarHandler {
         const chipsHtml = groups.filter(Boolean).join("");
         const hasFilters = this.hasActiveFilters();
 
+        const prevSectionsScroll =
+            sidebar.querySelector(".filter-sections")?.scrollTop ?? 0;
+        const prevChipsScroll =
+            sidebar.querySelector(".filter-active-chips")?.scrollTop ?? 0;
+
         sidebar.innerHTML = `
             <div class="filter-header">
                 <button id="filter-open-close" class="filter-ctrl-btn">${this._anyCollapsed() ? "Open all" : "Close all"}</button>
@@ -629,5 +634,10 @@ export class FilterSidebarHandler {
             <div class="filter-active-chips">
                 ${chipsHtml || '<span class="filter-chips-empty">No active filters</span>'}
             </div>`;
+
+        const sectionsEl = sidebar.querySelector(".filter-sections");
+        if (sectionsEl) sectionsEl.scrollTop = prevSectionsScroll;
+        const chipsEl = sidebar.querySelector(".filter-active-chips");
+        if (chipsEl) chipsEl.scrollTop = prevChipsScroll;
     }
 }
