@@ -75,6 +75,12 @@
         "samba"
       ],
       "target_path": "latin/{artist} - {title}"
+    },
+    {
+      "match_genres": [
+        "film"
+      ],
+      "target_path": "Filmska glazba/{artist} - {title}"
     }
   ],
   "default_rule": null
