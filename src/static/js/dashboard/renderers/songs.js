@@ -245,7 +245,7 @@ function buildSongRowHtml(song, index, selectedIds, focusId) {
                 ? `<span class="pill miss" title="Jazler path out of sync (#${escapeHtml(String(song.jazler_id))})">JZ!</span>`
                 : ""
             : waitingForJazler
-              ? `<span class="pill miss" title="Done, not in Jazler yet">JZ</span>`
+              ? `<span class="pill warn" title="Done, not in Jazler yet">NO JZ</span>`
               : "";
     const ageBadge =
         waitingForJazler && song.age_days != null

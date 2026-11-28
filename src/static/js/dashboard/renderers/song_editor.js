@@ -1292,7 +1292,7 @@ function renderJazlerStatusInner(song) {
           ? song.jazler_path_drift
               ? `<span class="pill miss">Jazler path out of sync (#${escapeHtml(String(song.jazler_id))})</span>`
               : `<span class="pill done" title="${escapeHtml(song.jazler_path || "")}">In Jazler #${escapeHtml(String(song.jazler_id))}</span>`
-          : `<span class="pill miss">Not in Jazler</span>`}
+          : `<span class="pill warn">Not in Jazler</span>`}
       ${song.jazler_id == null && song.age_days != null ? `<span class="row-age" title="Days waiting to be added to Jazler">${escapeHtml(String(song.age_days))}d in Gosling</span>` : ""}
     </div>
     ${song.jazler_id != null && song.jazler_path_drift ? `<div class="jazler-drift-box">
